@@ -52,10 +52,10 @@ const formSchemas = {
 
 const defaultFormValues = {
     farm: { name: '', location: '', capacity: 0, arrivalDate: '' },
-    production: { farmId: 0, quantity: 0, notes: '' },
-    sale: { farmId: 0, quantity: 0, amount: 0, client: '' },
-    expense: { farmId: 0, category: 'other', amount: 0, description: '' },
-    health: { farmId: 0, mortality: 0, status: 'normal', disease: '', notes: '' },
+    production: { farmId: 0, date: new Date().toISOString().split('T')[0], quantity: 0, notes: '' },
+    sale: { farmId: 0, date: new Date().toISOString().split('T')[0], quantity: 0, amount: 0, client: '' },
+    expense: { farmId: 0, date: new Date().toISOString().split('T')[0], category: 'other', amount: 0, description: '' },
+    health: { farmId: 0, date: new Date().toISOString().split('T')[0], mortality: 0, status: 'normal', disease: '', notes: '' },
 };
 
 const titles = {
@@ -146,13 +146,16 @@ export default function AddDataDialog() {
             {/* SHARED FARM SELECT */}
             {['production', 'sale', 'expense', 'health'].includes(modalType) && (
               <FormField control={form.control} name="farmId" render={({ field }) => (
-                <FormItem><FormLabel>Ferme *</FormLabel><Select onValueChange={field.onChange} defaultValue={String(field.value)} value={String(field.value || '')}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner une ferme" /></SelectTrigger></FormControl><SelectContent>{farms.map(f => (<SelectItem key={f.id} value={String(f.id)}>{f.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>
+                <FormItem><FormLabel>Ferme *</FormLabel><Select onValueChange={field.onChange} defaultValue={String(field.value)} value={String(field.value || '0')}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner une ferme" /></SelectTrigger></FormControl><SelectContent>{farms.map(f => (<SelectItem key={f.id} value={String(f.id)}>{f.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>
               )} />
             )}
 
             {/* PRODUCTION FORM */}
             {modalType === 'production' && (
                 <>
+                    <FormField control={form.control} name="date" render={({ field }) => (
+                      <FormItem><FormLabel>Date *</FormLabel><FormControl><Input type="date" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                    )} />
                     <FormField control={form.control} name="quantity" render={({ field }) => (<FormItem><FormLabel>Nombre d'oeufs *</FormLabel><FormControl><Input type="number" placeholder="Ex: 8500" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Observations</FormLabel><FormControl><Textarea placeholder="Remarques..." {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
                 </>

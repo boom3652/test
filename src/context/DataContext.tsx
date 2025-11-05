@@ -99,6 +99,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (loading) return null;
 
     const today = new Date().toISOString().split('T')[0];
+    
+    let totalLiveBirds = 0;
+    farms.forEach(farm => {
+        totalLiveBirds += getLiveBirds(farm.id);
+    });
+
     const todayProds = productions.filter(p => p.date === today);
     const todayEggs = todayProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
     
@@ -121,14 +127,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const totalBirds = farms.reduce((sum, f) => sum + Number(f.capacity || 0), 0);
     const totalDeaths = health.reduce((sum, h) => sum + Number(h.mortality || 0), 0);
-    const liveBirds = totalBirds - totalDeaths;
-
+    
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
     const weekProds = productions.filter(p => new Date(p.date) >= weekAgo);
     const weekEggs = weekProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
 
-    const layingRate = liveBirds > 0 ? ((todayEggs / liveBirds) * 100).toFixed(1) : "0.0";
+    const layingRate = totalLiveBirds > 0 ? ((todayEggs / totalLiveBirds) * 100).toFixed(1) : "0.0";
     const pricePerEgg = monthEggsSold > 0 ? (monthRevenue / monthEggsSold).toFixed(0) : "0";
     const costPerEgg = weekEggs > 0 ? ((monthCosts/30*7) / weekEggs).toFixed(0) : "0";
     const profitMargin = monthRevenue > 0 ? (((monthRevenue - monthCosts) / monthRevenue) * 100).toFixed(1) : "0.0";
@@ -136,14 +141,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const weekCons = consumptions.filter(c => new Date(c.date) >= weekAgo);
     const weekFeed = weekCons.reduce((sum, c) => sum + Number(c.feed || 0), 0);
-    const feedPerBird = liveBirds > 0 ? ((weekFeed * 1000) / (liveBirds * 7)).toFixed(1) : "0.0";
+    const feedPerBird = totalLiveBirds > 0 ? ((weekFeed * 1000) / (totalLiveBirds * 7)).toFixed(1) : "0.0";
 
     return {
       todayEggs, weekEggs, monthRevenue, monthCosts, profit: monthRevenue - monthCosts,
-      todayDeaths, totalBirds, liveBirds, totalDeaths, activeFarms: farms.length,
+      todayDeaths, totalBirds, liveBirds: totalLiveBirds, totalDeaths, activeFarms: farms.length,
       layingRate, pricePerEgg, costPerEgg, profitMargin, mortalityRate, feedPerBird: feedPerBird, monthEggsSold
     };
-  }, [loading, farms, productions, sales, expenses, health, consumptions]);
+  }, [loading, farms, productions, sales, expenses, health, consumptions, getLiveBirds]);
 
 
   const addFarm = async (data: Omit<Farm, 'id'|'createdAt'>) => {

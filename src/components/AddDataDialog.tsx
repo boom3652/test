@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useEffect } from "react";
 
 const formSchemas = {
   farm: z.object({
@@ -49,6 +50,14 @@ const formSchemas = {
   // Other schemas can be added here
 };
 
+const defaultFormValues = {
+    farm: { name: '', location: '', capacity: 0, arrivalDate: '' },
+    production: { farmId: 0, quantity: 0, notes: '' },
+    sale: { farmId: 0, quantity: 0, amount: 0, client: '' },
+    expense: { farmId: 0, category: 'other', amount: 0, description: '' },
+    health: { farmId: 0, mortality: 0, status: 'normal', disease: '', notes: '' },
+};
+
 const titles = {
   farm: 'Nouvelle Ferme',
   production: 'Enregistrer Production',
@@ -65,8 +74,18 @@ export default function AddDataDialog() {
   const currentSchema = modalType ? formSchemas[modalType as keyof typeof formSchemas] : z.object({});
   const form = useForm({
     resolver: zodResolver(currentSchema),
-    defaultValues: editingFarm && modalType === 'farm' ? editingFarm : {},
   });
+
+  useEffect(() => {
+    if(isModalOpen && modalType) {
+        if (editingFarm && modalType === 'farm') {
+            form.reset(editingFarm);
+        } else {
+            form.reset(defaultFormValues[modalType as keyof typeof defaultFormValues]);
+        }
+    }
+  }, [isModalOpen, modalType, editingFarm, form]);
+
 
   const onSubmit = (values: any) => {
     const dataWithDate = {
@@ -110,16 +129,16 @@ export default function AddDataDialog() {
             {modalType === 'farm' && (
               <>
                 <FormField control={form.control} name="name" render={({ field }) => (
-                  <FormItem><FormLabel>Nom de la ferme *</FormLabel><FormControl><Input placeholder="Ex: Ferme Abengourou" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Nom de la ferme *</FormLabel><FormControl><Input placeholder="Ex: Ferme Abengourou" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="location" render={({ field }) => (
-                  <FormItem><FormLabel>Localisation *</FormLabel><FormControl><Input placeholder="Ex: Abengourou" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Localisation *</FormLabel><FormControl><Input placeholder="Ex: Abengourou" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="capacity" render={({ field }) => (
-                  <FormItem><FormLabel>Nombre de poussins *</FormLabel><FormControl><Input type="number" placeholder="Ex: 10000" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Nombre de poussins *</FormLabel><FormControl><Input type="number" placeholder="Ex: 10000" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="arrivalDate" render={({ field }) => (
-                  <FormItem><FormLabel>Date d'arrivée *</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Date d'arrivée *</FormLabel><FormControl><Input type="date" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
               </>
             )}
@@ -127,43 +146,43 @@ export default function AddDataDialog() {
             {/* SHARED FARM SELECT */}
             {['production', 'sale', 'expense', 'health'].includes(modalType) && (
               <FormField control={form.control} name="farmId" render={({ field }) => (
-                <FormItem><FormLabel>Ferme *</FormLabel><Select onValueChange={field.onChange} defaultValue={String(field.value)}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner une ferme" /></SelectTrigger></FormControl><SelectContent>{farms.map(f => (<SelectItem key={f.id} value={String(f.id)}>{f.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>
+                <FormItem><FormLabel>Ferme *</FormLabel><Select onValueChange={field.onChange} defaultValue={String(field.value)} value={String(field.value || '')}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner une ferme" /></SelectTrigger></FormControl><SelectContent>{farms.map(f => (<SelectItem key={f.id} value={String(f.id)}>{f.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>
               )} />
             )}
 
             {/* PRODUCTION FORM */}
             {modalType === 'production' && (
                 <>
-                    <FormField control={form.control} name="quantity" render={({ field }) => (<FormItem><FormLabel>Nombre d'oeufs *</FormLabel><FormControl><Input type="number" placeholder="Ex: 8500" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Observations</FormLabel><FormControl><Textarea placeholder="Remarques..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="quantity" render={({ field }) => (<FormItem><FormLabel>Nombre d'oeufs *</FormLabel><FormControl><Input type="number" placeholder="Ex: 8500" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Observations</FormLabel><FormControl><Textarea placeholder="Remarques..." {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
                 </>
             )}
 
             {/* SALE FORM */}
             {modalType === 'sale' && (
                 <>
-                    <FormField control={form.control} name="quantity" render={({ field }) => (<FormItem><FormLabel>Quantité *</FormLabel><FormControl><Input type="number" placeholder="Ex: 5000" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="amount" render={({ field }) => (<FormItem><FormLabel>Montant (FCFA) *</FormLabel><FormControl><Input type="number" placeholder="Ex: 750000" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="client" render={({ field }) => (<FormItem><FormLabel>Client</FormLabel><FormControl><Input placeholder="Nom du client" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="quantity" render={({ field }) => (<FormItem><FormLabel>Quantité *</FormLabel><FormControl><Input type="number" placeholder="Ex: 5000" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="amount" render={({ field }) => (<FormItem><FormLabel>Montant (FCFA) *</FormLabel><FormControl><Input type="number" placeholder="Ex: 750000" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="client" render={({ field }) => (<FormItem><FormLabel>Client</FormLabel><FormControl><Input placeholder="Nom du client" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
                 </>
             )}
 
             {/* EXPENSE FORM */}
             {modalType === 'expense' && (
                 <>
-                    <FormField control={form.control} name="category" render={({ field }) => (<FormItem><FormLabel>Catégorie *</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl><SelectContent><SelectItem value="feed">Aliments</SelectItem><SelectItem value="medicine">Médicaments</SelectItem><SelectItem value="salary">Salaires</SelectItem><SelectItem value="maintenance">Entretien</SelectItem><SelectItem value="other">Autre</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="amount" render={({ field }) => (<FormItem><FormLabel>Montant (FCFA) *</FormLabel><FormControl><Input type="number" placeholder="Ex: 450000" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="description" render={({ field }) => (<FormItem><FormLabel>Description *</FormLabel><FormControl><Textarea placeholder="Détails..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="category" render={({ field }) => (<FormItem><FormLabel>Catégorie *</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value} value={field.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl><SelectContent><SelectItem value="feed">Aliments</SelectItem><SelectItem value="medicine">Médicaments</SelectItem><SelectItem value="salary">Salaires</SelectItem><SelectItem value="maintenance">Entretien</SelectItem><SelectItem value="other">Autre</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="amount" render={({ field }) => (<FormItem><FormLabel>Montant (FCFA) *</FormLabel><FormControl><Input type="number" placeholder="Ex: 450000" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="description" render={({ field }) => (<FormItem><FormLabel>Description *</FormLabel><FormControl><Textarea placeholder="Détails..." {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
                 </>
             )}
 
             {/* HEALTH FORM */}
             {modalType === 'health' && (
                  <>
-                    <FormField control={form.control} name="mortality" render={({ field }) => (<FormItem><FormLabel>Nombre de morts *</FormLabel><FormControl><Input type="number" placeholder="Ex: 25" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="status" render={({ field }) => (<FormItem><FormLabel>Statut *</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl><SelectContent><SelectItem value="normal">Normal</SelectItem><SelectItem value="alert">Alerte</SelectItem><SelectItem value="critical">Critique</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="disease" render={({ field }) => (<FormItem><FormLabel>Maladie (si connue)</FormLabel><FormControl><Input placeholder="Ex: Newcastle" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Observations</FormLabel><FormControl><Textarea placeholder="Symptômes, actions prises..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="mortality" render={({ field }) => (<FormItem><FormLabel>Nombre de morts *</FormLabel><FormControl><Input type="number" placeholder="Ex: 25" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="status" render={({ field }) => (<FormItem><FormLabel>Statut *</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value} value={field.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger></FormControl><SelectContent><SelectItem value="normal">Normal</SelectItem><SelectItem value="alert">Alerte</SelectItem><SelectItem value="critical">Critique</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="disease" render={({ field }) => (<FormItem><FormLabel>Maladie (si connue)</FormLabel><FormControl><Input placeholder="Ex: Newcastle" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Observations</FormLabel><FormControl><Textarea placeholder="Symptômes, actions prises..." {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
                 </>
             )}
 

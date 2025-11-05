@@ -28,12 +28,11 @@ const FarmOverviewCard = ({ farm }: { farm: Farm }) => {
         critical: 'border-red-500 bg-red-50'
     };
 
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
+    const today = new Date().toISOString().split('T')[0];
     const farmProds = productions.filter(p => p.farmId == farm.id);
-    const weekProds = farmProds.filter(p => new Date(p.date) >= weekAgo);
-    const weekEggs = weekProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
-    const layingRate = liveBirds > 0 ? ((weekEggs / (liveBirds * 7)) * 100).toFixed(1) : "0.0";
+    const todayProds = farmProds.filter(p => p.date === today);
+    const todayEggs = todayProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
+    const layingRate = liveBirds > 0 ? ((todayEggs / liveBirds) * 100).toFixed(1) : "0.0";
 
     const handleViewDetails = () => {
         setSelectedFarm(farm);
@@ -76,8 +75,8 @@ const FarmOverviewCard = ({ farm }: { farm: Farm }) => {
                         <p className="text-2xl font-bold text-blue-600">{layingRate}%</p>
                     </div>
                      <div>
-                        <p className="text-xs font-semibold text-gray-600">ŒUFS (7J)</p>
-                        <p className="text-2xl font-bold text-amber-600">{weekEggs.toLocaleString()}</p>
+                        <p className="text-xs font-semibold text-gray-600">ŒUFS (AUJ.)</p>
+                        <p className="text-2xl font-bold text-amber-600">{todayEggs.toLocaleString()}</p>
                     </div>
                      <div>
                         <p className="text-xs font-semibold text-gray-600">MORTALITÉ</p>
@@ -164,7 +163,7 @@ export default function Dashboard() {
             <Alerts />
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <KpiCard title="Œufs produits" value={stats.todayEggs.toLocaleString()} subtitle="Aujourd'hui" icon={Package} color="emerald" />
-                <KpiCard title="Taux de ponte" value={`${stats.layingRate}%`} subtitle="Performance" icon={Percent} color="blue" />
+                <KpiCard title="Taux de ponte" value={`${stats.layingRate}%`} subtitle="Aujourd'hui" icon={Percent} color="blue" />
                 <KpiCard title="Revenus" value={`${(stats.monthRevenue / 1000000).toFixed(1)}M`} subtitle="Ce mois (FCFA)" icon={TrendingUp} color="amber" />
                 <KpiCard title="Rentabilité" value={`${stats.profitMargin}%`} subtitle="Marge nette" icon={Target} color="purple" />
             </div>

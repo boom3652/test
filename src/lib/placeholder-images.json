@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "chicken-farm",
+      "description": "A vibrant chicken farm at sunrise",
+      "imageUrl": "https://images.unsplash.com/photo-1569466593977-94ee7ed02ec9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxjaGlja2VuJTIwZmFybXxlbnwwfHx8fDE3NjIzMjUwMDF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "chicken farm"
+    }
+  ]
 }

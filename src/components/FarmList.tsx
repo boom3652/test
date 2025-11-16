@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useData } from "@/context/DataContext";
@@ -7,6 +8,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { formatAge } from "@/lib/utils";
 import FarmDetailsSheet from "./FarmDetailsSheet";
 import AddDataDialog from "./AddDataDialog";
+import type { Farm } from "@/lib/types";
 
 export default function FarmList() {
   const { farms, getLiveBirds, health, setModalType, setIsModalOpen, setSelectedFarm, setIsSheetOpen } = useData();
@@ -16,7 +18,7 @@ export default function FarmList() {
     setIsModalOpen(true);
   };
   
-  const handleViewDetails = (farm: any) => {
+  const handleViewDetails = (farm: Farm) => {
     setSelectedFarm(farm);
     setIsSheetOpen(true);
   };
@@ -46,7 +48,7 @@ export default function FarmList() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {farms.map(farm => {
             const liveBirds = getLiveBirds(farm.id);
-            const totalDeaths = health.filter(h => h.farmId == farm.id).reduce((sum, h) => sum + Number(h.mortality || 0), 0);
+            const totalDeaths = health.filter(h => h.farmId === farm.id).reduce((sum, h) => sum + Number(h.mortality || 0), 0);
             const rate = farm.capacity > 0 ? (totalDeaths / Number(farm.capacity)) * 100 : 0;
             const status = rate > 10 ? 'critical' : rate > 5 ? 'warning' : 'good';
             

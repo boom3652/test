@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useData } from "@/context/DataContext";
@@ -125,7 +126,7 @@ const Alerts = () => {
                 )
             })}
              {lowStockItems.map(item => {
-                const farm = farms.find(f => f.id == item.farmId);
+                const farm = farms.find(f => f.id === item.farmId);
                 return (
                     <Card key={item.id} className="bg-yellow-50 border-l-4 border-yellow-500">
                          <CardHeader className="flex flex-row items-center gap-4 space-y-0">

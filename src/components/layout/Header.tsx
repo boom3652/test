@@ -1,11 +1,22 @@
+
 "use client";
 
 import { useData } from "@/context/DataContext";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/firebase";
+import { signOut } from "firebase/auth";
+import { useRouter } from "next/navigation";
 
 export default function Header() {
   const { refreshing, refreshData } = useData();
+  const auth = useAuth();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    router.push('/login');
+  };
 
   return (
     <header className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 shadow-xl">
@@ -24,18 +35,28 @@ export default function Header() {
               </p>
             </div>
           </div>
-          <Button
-            onClick={refreshData}
-            disabled={refreshing}
-            className="px-6 py-3 bg-white text-emerald-600 rounded-xl font-semibold hover:shadow-lg transition-all disabled:opacity-50 hover:bg-white/90"
-            size="lg"
-          >
-            <RefreshCw
-              size={20}
-              className={refreshing ? "animate-spin" : ""}
-            />
-            {refreshing ? "Actualisation..." : "Actualiser"}
-          </Button>
+          <div className="flex items-center gap-4">
+            <Button
+              onClick={refreshData}
+              disabled={refreshing}
+              variant="outline"
+              className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+            >
+              <RefreshCw
+                size={18}
+                className={refreshing ? "animate-spin mr-2" : "mr-2"}
+              />
+              {refreshing ? "Actualisation..." : "Actualiser"}
+            </Button>
+             <Button
+              onClick={handleSignOut}
+              variant="destructive"
+              className="bg-red-500 hover:bg-red-600"
+            >
+              <LogOut size={18} className="mr-2" />
+              Déconnexion
+            </Button>
+          </div>
         </div>
       </div>
     </header>

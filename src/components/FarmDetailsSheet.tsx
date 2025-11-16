@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useData } from "@/context/DataContext";
@@ -25,10 +26,10 @@ export default function FarmDetailsSheet() {
 
   if (!selectedFarm) return null;
 
-  const farmProds = productions.filter(p => p.farmId == selectedFarm.id);
-  const farmSales = sales.filter(s => s.farmId == selectedFarm.id);
-  const farmExpenses = expenses.filter(e => e.farmId == selectedFarm.id);
-  const farmHealth = health.filter(h => h.farmId == selectedFarm.id);
+  const farmProds = productions.filter(p => p.farmId === selectedFarm.id);
+  const farmSales = sales.filter(s => s.farmId === selectedFarm.id);
+  const farmExpenses = expenses.filter(e => e.farmId === selectedFarm.id);
+  const farmHealth = health.filter(h => h.farmId === selectedFarm.id);
 
   const totalEggs = farmProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
   const totalRevenue = farmSales.reduce((sum, s) => sum + Number(s.amount || 0), 0);

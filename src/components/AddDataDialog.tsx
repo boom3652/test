@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useData } from "@/context/DataContext";
@@ -20,27 +21,27 @@ const formSchemas = {
     arrivalDate: z.string().min(1, "Date requise"),
   }),
   production: z.object({
-    farmId: z.coerce.number().min(1, "Ferme requise"),
+    farmId: z.string().min(1, "Ferme requise"),
     date: z.string().optional(),
     quantity: z.coerce.number().min(1, "Quantité requise"),
     notes: z.string().optional(),
   }),
   sale: z.object({
-    farmId: z.coerce.number().min(1, "Ferme requise"),
+    farmId: z.string().min(1, "Ferme requise"),
     date: z.string().optional(),
     quantity: z.coerce.number().min(1, "Quantité requise"),
     amount: z.coerce.number().min(1, "Montant requis"),
     client: z.string().optional(),
   }),
   expense: z.object({
-    farmId: z.coerce.number().min(1, "Ferme requise"),
+    farmId: z.string().min(1, "Ferme requise"),
     date: z.string().optional(),
     category: z.enum(['feed', 'medicine', 'salary', 'maintenance', 'other']),
     amount: z.coerce.number().min(1, "Montant requis"),
     description: z.string().min(1, "Description requise"),
   }),
   health: z.object({
-    farmId: z.coerce.number().min(1, "Ferme requise"),
+    farmId: z.string().min(1, "Ferme requise"),
     date: z.string().optional(),
     mortality: z.coerce.number().min(0, "Mortalité ne peut être négative"),
     disease: z.string().optional(),
@@ -52,10 +53,10 @@ const formSchemas = {
 
 const defaultFormValues = {
     farm: { name: '', location: '', capacity: 0, arrivalDate: '' },
-    production: { farmId: 0, date: new Date().toISOString().split('T')[0], quantity: 0, notes: '' },
-    sale: { farmId: 0, date: new Date().toISOString().split('T')[0], quantity: 0, amount: 0, client: '' },
-    expense: { farmId: 0, date: new Date().toISOString().split('T')[0], category: 'other', amount: 0, description: '' },
-    health: { farmId: 0, date: new Date().toISOString().split('T')[0], mortality: 0, status: 'normal', disease: '', notes: '' },
+    production: { farmId: '', date: new Date().toISOString().split('T')[0], quantity: 0, notes: '' },
+    sale: { farmId: '', date: new Date().toISOString().split('T')[0], quantity: 0, amount: 0, client: '' },
+    expense: { farmId: '', date: new Date().toISOString().split('T')[0], category: 'other', amount: 0, description: '' },
+    health: { farmId: '', date: new Date().toISOString().split('T')[0], mortality: 0, status: 'normal', disease: '', notes: '' },
 };
 
 const titles = {
@@ -81,10 +82,12 @@ export default function AddDataDialog() {
         if (editingFarm && modalType === 'farm') {
             form.reset(editingFarm);
         } else {
-            form.reset(defaultFormValues[modalType as keyof typeof defaultFormValues]);
+            const defaultValues = defaultFormValues[modalType as keyof typeof defaultFormValues];
+            const farmId = farms.length > 0 ? farms[0].id : '';
+            form.reset({...defaultValues, farmId});
         }
     }
-  }, [isModalOpen, modalType, editingFarm, form]);
+  }, [isModalOpen, modalType, editingFarm, form, farms]);
 
 
   const onSubmit = (values: any) => {
@@ -146,7 +149,7 @@ export default function AddDataDialog() {
             {/* SHARED FARM SELECT */}
             {['production', 'sale', 'expense', 'health'].includes(modalType) && (
               <FormField control={form.control} name="farmId" render={({ field }) => (
-                <FormItem><FormLabel>Ferme *</FormLabel><Select onValueChange={field.onChange} defaultValue={String(field.value)} value={String(field.value || '0')}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner une ferme" /></SelectTrigger></FormControl><SelectContent>{farms.map(f => (<SelectItem key={f.id} value={String(f.id)}>{f.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>
+                <FormItem><FormLabel>Ferme *</FormLabel><Select onValueChange={field.onChange} value={String(field.value || '')}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner une ferme" /></SelectTrigger></FormControl><SelectContent>{farms.map(f => (<SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>
               )} />
             )}
 

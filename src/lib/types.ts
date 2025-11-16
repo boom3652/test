@@ -1,31 +1,32 @@
+
 export interface Farm {
-  id: number;
+  id: string;
   name: string;
   location: string;
   capacity: number;
   arrivalDate: string;
-  createdAt: string;
+  userId: string;
 }
 
 export interface Production {
-  id: number;
-  farmId: number;
+  id: string;
+  farmId: string;
   date: string;
   quantity: number;
   notes?: string;
 }
 
 export interface Consumption {
-  id: number;
-  farmId: number;
+  id: string;
+  farmId: string;
   date: string;
   feed: number;
   water: number;
 }
 
 export interface Health {
-  id: number;
-  farmId: number;
+  id: string;
+  farmId: string;
   date: string;
   mortality: number;
   disease?: string;
@@ -34,8 +35,8 @@ export interface Health {
 }
 
 export interface Sale {
-  id: number;
-  farmId: number;
+  id: string;
+  farmId: string;
   date: string;
   quantity: number;
   amount: number;
@@ -43,8 +44,8 @@ export interface Sale {
 }
 
 export interface Expense {
-  id: number;
-  farmId: number;
+  id: string;
+  farmId: string;
   date: string;
   category: 'feed' | 'medicine' | 'salary' | 'maintenance' | 'other';
   amount: number;
@@ -52,8 +53,8 @@ export interface Expense {
 }
 
 export interface Inventory {
-  id: number;
-  farmId: number;
+  id: string;
+  farmId: string;
   type: 'feed' | 'medicine';
   quantity: number;
   alertThreshold?: number;

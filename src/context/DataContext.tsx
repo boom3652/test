@@ -170,8 +170,6 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const today = new Date().toISOString().split('T')[0];
     
-    let totalInitialCapacity = farms.reduce((sum, farm) => sum + Number(farm.capacity || 0), 0);
-
     const todayProds = productions.filter(p => p.date === today);
     const todayEggs = todayProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
     
@@ -194,14 +192,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const totalBirds = farms.reduce((sum, f) => sum + Number(f.capacity || 0), 0);
     const totalDeaths = health.reduce((sum, h) => sum + Number(h.mortality || 0), 0);
-    let totalLiveBirds = totalBirds - totalDeaths;
+    let totalLiveBirds = farms.reduce((sum, f) => sum + getLiveBirds(f.id), 0);
     
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
     const weekProds = productions.filter(p => new Date(p.date) >= weekAgo);
     const weekEggs = weekProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
 
-    const layingRate = totalInitialCapacity > 0 ? ((todayEggs / totalInitialCapacity) * 100).toFixed(1) : "0.0";
+    const layingRate = totalLiveBirds > 0 ? ((todayEggs / totalLiveBirds) * 100).toFixed(1) : "0.0";
     const pricePerEgg = monthEggsSold > 0 ? (monthRevenue / monthEggsSold).toFixed(0) : "0";
     const costPerEgg = weekEggs > 0 ? ((monthCosts/30*7) / weekEggs).toFixed(0) : "0";
     const profitMargin = monthRevenue > 0 ? (((monthRevenue - monthCosts) / monthRevenue) * 100).toFixed(1) : "0.0";

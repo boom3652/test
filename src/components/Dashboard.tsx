@@ -32,7 +32,7 @@ const FarmOverviewCard = ({ farm }: { farm: Farm }) => {
     const farmProds = productions.filter(p => p.farmId == farm.id);
     const todayProds = farmProds.filter(p => p.date === today);
     const todayEggs = todayProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
-    const layingRate = liveBirds > 0 ? ((todayEggs / liveBirds) * 100).toFixed(1) : "0.0";
+    const layingRate = farm.capacity > 0 ? ((todayEggs / farm.capacity) * 100).toFixed(1) : "0.0";
 
     const handleViewDetails = () => {
         setSelectedFarm(farm);
@@ -213,4 +213,5 @@ export default function Dashboard() {
     );
 }
 
+    
     

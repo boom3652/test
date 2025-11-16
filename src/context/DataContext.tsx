@@ -77,19 +77,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { data: farms, isLoading: loadingFarms } = useCollection<Farm>(farmsQuery);
 
   const fetchSubcollections = useCallback(async () => {
-    if (!firestore || !user || !farms || farms.length === 0) {
-        if (!loadingFarms) {
-            // If not loading farms and still no farms, we can stop.
-            setProductions([]);
-            setConsumptions([]);
-            setHealth([]);
-            setSales([]);
-            setExpenses([]);
-            setInventory([]);
-            setIsDataLoading(false);
-        }
+    if (!firestore || !user) {
+        setIsDataLoading(false);
         return;
     }
+    
     setIsDataLoading(true);
 
     const subcollectionNames = ['production', 'consumption', 'health', 'sales', 'expenses', 'inventory'];
@@ -103,49 +95,55 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     
     try {
-        const allData: { [key: string]: any[] } = Object.fromEntries(subcollectionNames.map(name => [name, []]));
-
-        for (const farm of farms) {
-            const farmPromises = subcollectionNames.map(async (name) => {
-                const subcollectionRef = collection(firestore, 'users', user.uid, 'farms', farm.id, name);
-                try {
-                    const snapshot = await getDocs(subcollectionRef);
-                    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                    allData[name].push(...data);
-                } catch (serverError: any) {
-                    const permissionError = new FirestorePermissionError({
-                        path: subcollectionRef.path,
-                        operation: 'list',
-                    });
-                    errorEmitter.emit('permission-error', permissionError);
-                    // We still throw to make sure the developer sees something is wrong.
-                    throw serverError;
-                }
-            });
-            await Promise.all(farmPromises);
-        }
+        const fetchPromises = subcollectionNames.map(async (name) => {
+            const groupQuery = collectionGroup(firestore, name);
+            const userSpecificQuery = query(groupQuery, where("userId", "==", user.uid));
+            try {
+                const snapshot = await getDocs(userSpecificQuery);
+                const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                setters[name](data);
+            } catch (serverError: any) {
+                const permissionError = new FirestorePermissionError({
+                    path: name, // Using collection group name for context
+                    operation: 'list',
+                });
+                errorEmitter.emit('permission-error', permissionError);
+                throw serverError;
+            }
+        });
         
-        // Once all data is fetched, update states
-        for (const name of subcollectionNames) {
-            setters[name](allData[name]);
-        }
+        await Promise.all(fetchPromises);
 
     } catch (error) {
         console.error("Failed to fetch subcollections:", error);
-        toast({
-            variant: "destructive",
-            title: "Erreur de base de données",
-            description: "La consultation des données a échoué. Vérifiez vos règles de sécurité Firestore et votre connexion.",
-            duration: 9000,
-        });
+        if (!(error instanceof FirestorePermissionError)) {
+            toast({
+                variant: "destructive",
+                title: "Erreur de base de données",
+                description: "La consultation des données a échoué. Vérifiez votre connexion et les règles de sécurité.",
+                duration: 9000,
+            });
+        }
     } finally {
         setIsDataLoading(false);
     }
-}, [firestore, user, farms, toast, loadingFarms]);
+}, [firestore, user, toast]);
+
 
   useEffect(() => {
-    fetchSubcollections();
-  }, [farms, fetchSubcollections]); // Rerun when farms list changes.
+    if(user) {
+      fetchSubcollections();
+    } else {
+        // Clear data on logout
+        setProductions([]);
+        setConsumptions([]);
+        setHealth([]);
+        setSales([]);
+        setExpenses([]);
+        setInventory([]);
+        setIsDataLoading(false);
+    }
+  }, [user, fetchSubcollections]);
 
   const loading = loadingFarms || isDataLoading;
 
@@ -172,10 +170,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const today = new Date().toISOString().split('T')[0];
     
-    let totalLiveBirds = 0;
-    farms.forEach(farm => {
-        totalLiveBirds += getLiveBirds(farm.id);
-    });
+    let totalInitialCapacity = farms.reduce((sum, farm) => sum + Number(farm.capacity || 0), 0);
 
     const todayProds = productions.filter(p => p.date === today);
     const todayEggs = todayProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
@@ -199,13 +194,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const totalBirds = farms.reduce((sum, f) => sum + Number(f.capacity || 0), 0);
     const totalDeaths = health.reduce((sum, h) => sum + Number(h.mortality || 0), 0);
+    let totalLiveBirds = totalBirds - totalDeaths;
     
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
     const weekProds = productions.filter(p => new Date(p.date) >= weekAgo);
     const weekEggs = weekProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
 
-    const layingRate = totalLiveBirds > 0 ? ((todayEggs / totalLiveBirds) * 100).toFixed(1) : "0.0";
+    const layingRate = totalInitialCapacity > 0 ? ((todayEggs / totalInitialCapacity) * 100).toFixed(1) : "0.0";
     const pricePerEgg = monthEggsSold > 0 ? (monthRevenue / monthEggsSold).toFixed(0) : "0";
     const costPerEgg = weekEggs > 0 ? ((monthCosts/30*7) / weekEggs).toFixed(0) : "0";
     const profitMargin = monthRevenue > 0 ? (((monthRevenue - monthCosts) / monthRevenue) * 100).toFixed(1) : "0.0";
@@ -414,3 +410,5 @@ export const useData = () => {
   }
   return context;
 };
+
+    

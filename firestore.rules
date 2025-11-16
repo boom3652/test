@@ -1,0 +1,161 @@
+/**
+ * @fileoverview Firestore Security Rules for Poultry Farm Management App
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model, where each user has full control over their own data (farms and associated records).
+ *
+ * Data Structure:
+ * All data is nested under /users/{userId}, ensuring clear ownership.  Farm documents reside at /users/{userId}/farms/{farmId}.
+ * Data related to farms (production, health, sales, expenses, consumption, inventory) are stored in subcollections
+ * under each farm document (e.g., /users/{userId}/farms/{farmId}/production/{productionId}).
+ *
+ * Key Security Decisions:
+ * - Users can only access data under their own user ID path.
+ * - Listing farms or any other data is only allowed within a user's scope.
+ * - Authorization Independence is achieved, so that rules never need to read a parent document to determine access.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the request is made by a signed-in user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the requested user ID matches the authenticated user's ID.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the requested user ID matches the authenticated user's ID and the resource exists.
+     */
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Rules for farm documents.
+     * @path /users/{userId}/farms/{farmId}
+     * @allow (create) Signed-in user with matching userId creates a farm.
+     * @allow (get, list, update, delete) Signed-in user with matching userId accesses their farm.
+     * @deny (create) Signed-in user tries to create a farm with a mismatched userId.
+     * @deny (get, list, update, delete) Signed-in user tries to access another user's farm.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/farms/{farmId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == farmId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for production documents.
+     * @path /users/{userId}/farms/{farmId}/production/{productionId}
+     * @allow (create) Signed-in user with matching userId creates a production record for their farm.
+     * @allow (get, list, update, delete) Signed-in user with matching userId accesses their farm's production record.
+     * @deny (create) Signed-in user tries to create a production record with a mismatched userId.
+     * @deny (get, list, update, delete) Signed-in user tries to access another user's farm's production record.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/farms/{farmId}/production/{productionId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.farmId == farmId;
+      allow update: if isExistingOwner(userId) && request.resource.data.farmId == farmId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for health documents.
+     * @path /users/{userId}/farms/{farmId}/health/{healthId}
+     * @allow (create) Signed-in user with matching userId creates a health record for their farm.
+     * @allow (get, list, update, delete) Signed-in user with matching userId accesses their farm's health record.
+     * @deny (create) Signed-in user tries to create a health record with a mismatched userId.
+     * @deny (get, list, update, delete) Signed-in user tries to access another user's farm's health record.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/farms/{farmId}/health/{healthId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.farmId == farmId;
+      allow update: if isExistingOwner(userId) && request.resource.data.farmId == farmId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for sales documents.
+     * @path /users/{userId}/farms/{farmId}/sales/{saleId}
+     * @allow (create) Signed-in user with matching userId creates a sales record for their farm.
+     * @allow (get, list, update, delete) Signed-in user with matching userId accesses their farm's sales record.
+     * @deny (create) Signed-in user tries to create a sales record with a mismatched userId.
+     * @deny (get, list, update, delete) Signed-in user tries to access another user's farm's sales record.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/farms/{farmId}/sales/{saleId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.farmId == farmId;
+      allow update: if isExistingOwner(userId) && request.resource.data.farmId == farmId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for expenses documents.
+     * @path /users/{userId}/farms/{farmId}/expenses/{expenseId}
+     * @allow (create) Signed-in user with matching userId creates an expense record for their farm.
+     * @allow (get, list, update, delete) Signed-in user with matching userId accesses their farm's expense record.
+     * @deny (create) Signed-in user tries to create an expense record with a mismatched userId.
+     * @deny (get, list, update, delete) Signed-in user tries to access another user's farm's expense record.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/farms/{farmId}/expenses/{expenseId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.farmId == farmId;
+      allow update: if isExistingOwner(userId) && request.resource.data.farmId == farmId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for consumption documents.
+     * @path /users/{userId}/farms/{farmId}/consumption/{consumptionId}
+     * @allow (create) Signed-in user with matching userId creates a consumption record for their farm.
+     * @allow (get, list, update, delete) Signed-in user with matching userId accesses their farm's consumption record.
+     * @deny (create) Signed-in user tries to create a consumption record with a mismatched userId.
+     * @deny (get, list, update, delete) Signed-in user tries to access another user's farm's consumption record.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/farms/{farmId}/consumption/{consumptionId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.farmId == farmId;
+      allow update: if isExistingOwner(userId) && request.resource.data.farmId == farmId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for inventory documents.
+     * @path /users/{userId}/farms/{farmId}/inventory/{inventoryId}
+     * @allow (create) Signed-in user with matching userId creates an inventory record for their farm.
+     * @allow (get, list, update, delete) Signed-in user with matching userId accesses their farm's inventory record.
+     * @deny (create) Signed-in user tries to create an inventory record with a mismatched userId.
+     * @deny (get, list, update, delete) Signed-in user tries to access another user's farm's inventory record.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/farms/{farmId}/inventory/{inventoryId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.farmId == farmId;
+      allow update: if isExistingOwner(userId) && request.resource.data.farmId == farmId;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}

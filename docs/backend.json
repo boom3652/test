@@ -1,0 +1,454 @@
+{
+  "entities": {
+    "Farm": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Farm",
+      "type": "object",
+      "description": "Represents a poultry farm.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Farm entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the farm."
+        },
+        "location": {
+          "type": "string",
+          "description": "The location of the farm."
+        },
+        "capacity": {
+          "type": "number",
+          "description": "The maximum capacity of the farm (number of birds)."
+        },
+        "arrivalDate": {
+          "type": "string",
+          "description": "The arrival date of the birds at the farm.",
+          "format": "date"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the farm was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "location",
+        "capacity",
+        "arrivalDate"
+      ]
+    },
+    "Production": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Production",
+      "type": "object",
+      "description": "Represents egg production data for a specific farm on a specific date.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Production entity."
+        },
+        "farmId": {
+          "type": "string",
+          "description": "Reference to Farm. (Relationship: Farm 1:N Production)"
+        },
+        "date": {
+          "type": "string",
+          "description": "The date of the production record.",
+          "format": "date"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of eggs produced on the specified date."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes related to the production record."
+        }
+      },
+      "required": [
+        "id",
+        "farmId",
+        "date",
+        "quantity"
+      ]
+    },
+    "Health": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Health",
+      "type": "object",
+      "description": "Represents health-related data for a specific farm on a specific date.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Health entity."
+        },
+        "farmId": {
+          "type": "string",
+          "description": "Reference to Farm. (Relationship: Farm 1:N Health)"
+        },
+        "date": {
+          "type": "string",
+          "description": "The date of the health record.",
+          "format": "date"
+        },
+        "mortality": {
+          "type": "number",
+          "description": "The number of mortalities (deaths) on the specified date."
+        },
+        "disease": {
+          "type": "string",
+          "description": "The type of disease observed, if any."
+        },
+        "status": {
+          "type": "string",
+          "description": "The health status of the flock (e.g., normal, alert, critical)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes related to the health record (e.g., symptoms observed)."
+        }
+      },
+      "required": [
+        "id",
+        "farmId",
+        "date",
+        "mortality"
+      ]
+    },
+    "Sale": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Sale",
+      "type": "object",
+      "description": "Represents sales data for eggs from a specific farm on a specific date.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Sale entity."
+        },
+        "farmId": {
+          "type": "string",
+          "description": "Reference to Farm. (Relationship: Farm 1:N Sale)"
+        },
+        "date": {
+          "type": "string",
+          "description": "The date of the sale.",
+          "format": "date"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of eggs sold."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of money received from the sale."
+        },
+        "client": {
+          "type": "string",
+          "description": "The name of the client who purchased the eggs."
+        }
+      },
+      "required": [
+        "id",
+        "farmId",
+        "date",
+        "quantity",
+        "amount"
+      ]
+    },
+    "Expense": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Expense",
+      "type": "object",
+      "description": "Represents expense data for a specific farm on a specific date.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Expense entity."
+        },
+        "farmId": {
+          "type": "string",
+          "description": "Reference to Farm. (Relationship: Farm 1:N Expense)"
+        },
+        "date": {
+          "type": "string",
+          "description": "The date of the expense.",
+          "format": "date"
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the expense (e.g., feed, medicine, salary)."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of money spent."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the expense."
+        }
+      },
+      "required": [
+        "id",
+        "farmId",
+        "date",
+        "category",
+        "amount",
+        "description"
+      ]
+    },
+    "Consumption": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Consumption",
+      "type": "object",
+      "description": "Represents consumption data (feed, water) for a specific farm on a specific date.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Consumption entity."
+        },
+        "farmId": {
+          "type": "string",
+          "description": "Reference to Farm. (Relationship: Farm 1:N Consumption)"
+        },
+        "date": {
+          "type": "string",
+          "description": "The date of the consumption record.",
+          "format": "date"
+        },
+        "feed": {
+          "type": "number",
+          "description": "The amount of feed consumed (in kg)."
+        },
+        "water": {
+          "type": "number",
+          "description": "The amount of water consumed (in liters)."
+        }
+      },
+      "required": [
+        "id",
+        "farmId",
+        "date",
+        "feed",
+        "water"
+      ]
+    },
+    "Inventory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Inventory",
+      "type": "object",
+      "description": "Represents inventory data for a specific farm.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Inventory entity."
+        },
+        "farmId": {
+          "type": "string",
+          "description": "Reference to Farm. (Relationship: Farm 1:N Inventory)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of inventory (e.g., feed, medicine)."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the inventory item."
+        },
+        "alertThreshold": {
+          "type": "number",
+          "description": "The alert threshold for the inventory item (when to alert the user)."
+        },
+        "lastUpdate": {
+          "type": "string",
+          "description": "Timestamp indicating when the inventory was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "farmId",
+        "type",
+        "quantity"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}/farms/{farmId}",
+        "definition": {
+          "entityName": "Farm",
+          "schema": {
+            "$ref": "#/backend/entities/Farm"
+          },
+          "description": "Stores poultry farm data owned by a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user who owns the farm."
+            },
+            {
+              "name": "farmId",
+              "description": "The unique identifier for the farm."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/farms/{farmId}/production/{productionId}",
+        "definition": {
+          "entityName": "Production",
+          "schema": {
+            "$ref": "#/backend/entities/Production"
+          },
+          "description": "Stores egg production data for a specific farm.  Authorization is based on the path; only the owner of the farm can access production records.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user who owns the farm."
+            },
+            {
+              "name": "farmId",
+              "description": "The ID of the farm for which production data is stored."
+            },
+            {
+              "name": "productionId",
+              "description": "The unique identifier for the production record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/farms/{farmId}/health/{healthId}",
+        "definition": {
+          "entityName": "Health",
+          "schema": {
+            "$ref": "#/backend/entities/Health"
+          },
+          "description": "Stores health-related data for a specific farm. Authorization is based on the path; only the owner of the farm can access health records.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user who owns the farm."
+            },
+            {
+              "name": "farmId",
+              "description": "The ID of the farm for which health data is stored."
+            },
+            {
+              "name": "healthId",
+              "description": "The unique identifier for the health record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/farms/{farmId}/sales/{saleId}",
+        "definition": {
+          "entityName": "Sale",
+          "schema": {
+            "$ref": "#/backend/entities/Sale"
+          },
+          "description": "Stores sales data for eggs from a specific farm. Authorization is based on the path; only the owner of the farm can access sales records.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user who owns the farm."
+            },
+            {
+              "name": "farmId",
+              "description": "The ID of the farm for which sales data is stored."
+            },
+            {
+              "name": "saleId",
+              "description": "The unique identifier for the sale record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/farms/{farmId}/expenses/{expenseId}",
+        "definition": {
+          "entityName": "Expense",
+          "schema": {
+            "$ref": "#/backend/entities/Expense"
+          },
+          "description": "Stores expense data for a specific farm. Authorization is based on the path; only the owner of the farm can access expense records.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user who owns the farm."
+            },
+            {
+              "name": "farmId",
+              "description": "The ID of the farm for which expense data is stored."
+            },
+            {
+              "name": "expenseId",
+              "description": "The unique identifier for the expense record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/farms/{farmId}/consumption/{consumptionId}",
+        "definition": {
+          "entityName": "Consumption",
+          "schema": {
+            "$ref": "#/backend/entities/Consumption"
+          },
+          "description": "Stores consumption data (feed, water) for a specific farm. Authorization is based on the path; only the owner of the farm can access consumption records.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user who owns the farm."
+            },
+            {
+              "name": "farmId",
+              "description": "The ID of the farm for which consumption data is stored."
+            },
+            {
+              "name": "consumptionId",
+              "description": "The unique identifier for the consumption record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/farms/{farmId}/inventory/{inventoryId}",
+        "definition": {
+          "entityName": "Inventory",
+          "schema": {
+            "$ref": "#/backend/entities/Inventory"
+          },
+          "description": "Stores inventory data for a specific farm. Authorization is based on the path; only the owner of the farm can access inventory records.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The ID of the user who owns the farm."
+            },
+            {
+              "name": "farmId",
+              "description": "The ID of the farm for which inventory data is stored."
+            },
+            {
+              "name": "inventoryId",
+              "description": "The unique identifier for the inventory record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to ensure Authorization Independence and support secure list operations (QAPs). It uses path-based ownership for private user data (farms) and subcollections to store data related to farms. This approach simplifies security rules by clearly defining ownership. The data structure strategically avoids hierarchical authorization dependencies, using denormalization where necessary to achieve Authorization Independence and atomicity.\n\nFarms are stored under `/users/{userId}/farms/{farmId}` which establishes clear ownership based on the authenticated user's ID. Data specific to each farm (Production, Health, Sales, Expenses, Consumption, and Inventory) are stored as subcollections under the respective farm document, such as `/users/{userId}/farms/{farmId}/production/{productionId}`.\n\nThis structure allows for simple and secure security rules based on `request.auth.uid` and path matching, avoiding complex `get()` calls. The structure ensures that all data within a farm's subcollections is only accessible to the farm's owner (the user whose ID is in the path).\n\n**Authorization Independence:**  Authorization Independence is achieved because each subcollection's security is based solely on the path, without needing to read the parent document. This enables atomic operations and simplifies security rules.\n\n**QAPs Support:**  The structure facilitates secure `list` operations because the rules can be written to allow listing only resources under a specific user's path (`/users/{userId}/farms`)."
+  }
+}

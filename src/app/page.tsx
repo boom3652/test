@@ -13,7 +13,7 @@ import SalesTable from "@/components/data-tables/SalesTable";
 import ExpensesTable from "@/components/data-tables/ExpensesTable";
 import HealthTable from "@/components/data-tables/HealthTable";
 import { Toaster } from "@/components/ui/toaster";
-import { FirebaseClientProvider, useUser } from "@/firebase";
+import { useUser } from "@/firebase";
 import Loading from "./loading";
 
 export type Tab = "dashboard" | "farms" | "production" | "sales" | "expenses" | "health";
@@ -69,8 +69,6 @@ const MainPage = () => {
 
 export default function Home() {
   return (
-    <FirebaseClientProvider>
       <MainPage />
-    </FirebaseClientProvider>
   );
 }

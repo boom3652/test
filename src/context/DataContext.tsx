@@ -26,16 +26,16 @@ interface DataContextProps {
   addFarm: (data: Omit<Farm, 'id' | 'userId'>) => Promise<void>;
   updateFarm: (id: string, data: Partial<Farm>) => Promise<void>;
   deleteFarm: (id: string) => Promise<void>;
-  addProduction: (data: Omit<Production, 'id'>) => Promise<void>;
+  addProduction: (data: Omit<Production, 'id' | 'userId'>) => Promise<void>;
   deleteProduction: (id: string, farmId: string) => Promise<void>;
-  addConsumption: (data: Omit<Consumption, 'id'>) => Promise<void>;
-  addHealth: (data: Omit<Health, 'id'>) => Promise<void>;
+  addConsumption: (data: Omit<Consumption, 'id' | 'userId'>) => Promise<void>;
+  addHealth: (data: Omit<Health, 'id' | 'userId'>) => Promise<void>;
   deleteHealth: (id: string, farmId: string) => Promise<void>;
-  addSale: (data: Omit<Sale, 'id'>) => Promise<void>;
+  addSale: (data: Omit<Sale, 'id' | 'userId'>) => Promise<void>;
   deleteSale: (id: string, farmId: string) => Promise<void>;
-  addExpense: (data: Omit<Expense, 'id'>) => Promise<void>;
+  addExpense: (data: Omit<Expense, 'id' | 'userId'>) => Promise<void>;
   deleteExpense: (id: string, farmId: string) => Promise<void>;
-  addInventory: (data: Omit<Inventory, 'id'>) => Promise<void>;
+  addInventory: (data: Omit<Inventory, 'id' | 'userId'>) => Promise<void>;
   refreshData: () => void;
   getLiveBirds: (farmId: string) => number;
   modalType: ModalType | null;
@@ -251,11 +251,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user || !firestore) return;
     const id = uuidv4();
     const newData = { ...data, id, userId: user.uid };
-    const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, subcollection);
+    const ref = doc(firestore, 'users', user.uid, 'farms', data.farmId, subcollection, id);
     
-    addDoc(ref, newData).catch(error => {
+    setDoc(ref, newData).catch(error => {
         const permissionError = new FirestorePermissionError({
-            path: `${ref.path}/${id}`,
+            path: ref.path,
             operation: 'create',
             requestResourceData: newData,
         });
@@ -369,3 +369,5 @@ export const useData = () => {
   }
   return context;
 };
+
+    

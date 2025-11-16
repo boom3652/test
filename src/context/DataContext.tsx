@@ -7,8 +7,10 @@ import { generateHealthStatusAlerts } from '@/ai/flows/health-status-alerts';
 import type { Farm, Production, Consumption, Health, Sale, Expense, Inventory, AdvancedStats } from '@/lib/types';
 import type { ModalType } from '@/app/page';
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
-import { addDoc, collection, deleteDoc, doc, setDoc, serverTimestamp, getDocs, writeBatch, collectionGroup, query, where, getDocsFromCache } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, setDoc, serverTimestamp, getDocs, writeBatch, collectionGroup, query, where } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 interface DataContextProps {
   farms: Farm[];
@@ -86,19 +88,31 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         inventory: setInventory,
     };
 
-    for (const [name, setter] of Object.entries(subcollections)) {
-        const q = query(collectionGroup(firestore, name), where('userId', '==', user.uid));
-        const snapshot = await getDocs(q);
+    const promises = Object.entries(subcollections).map(async ([name, setter]) => {
+      const q = query(collectionGroup(firestore, name), where('userId', '==', user.uid));
+      
+      return getDocs(q).then(snapshot => {
         const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any;
         setter(data);
-    }
+      }).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+          path: name, // Collection group name serves as path context here
+          operation: 'list'
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+    });
+
+    await Promise.all(promises);
     setIsDataLoading(false);
   }, [firestore, user]);
 
 
   useEffect(() => {
-    fetchSubcollections();
-  }, [farms, fetchSubcollections]);
+    if(user && firestore) {
+      fetchSubcollections();
+    }
+  }, [user, firestore, fetchSubcollections]);
 
   const loading = loadingFarms || isDataLoading;
 
@@ -181,14 +195,28 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const farmId = uuidv4();
     const newFarm = { ...data, id: farmId, userId: user.uid };
     const farmRef = doc(firestore, 'users', user.uid, 'farms', farmId);
-    setDoc(farmRef, newFarm).catch(e => console.error(e));
+    setDoc(farmRef, newFarm).catch(error => {
+      const permissionError = new FirestorePermissionError({
+        path: farmRef.path,
+        operation: 'create',
+        requestResourceData: newFarm,
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    });
     toast({ title: `Ferme "${data.name}" ajoutée`, variant: 'default' });
   };
 
   const updateFarm = async (id: string, data: Partial<Farm>) => {
     if (!user || !firestore) return;
     const farmRef = doc(firestore, 'users', user.uid, 'farms', id);
-    setDoc(farmRef, data, { merge: true }).catch(e => console.error(e));
+    setDoc(farmRef, data, { merge: true }).catch(error => {
+       const permissionError = new FirestorePermissionError({
+        path: farmRef.path,
+        operation: 'update',
+        requestResourceData: data,
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    });
     toast({ title: 'Ferme modifiée avec succès', variant: 'default' });
   };
 
@@ -201,46 +229,71 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     for (const sub of subcollections) {
         const subcollectionRef = collection(firestore, farmRef.path, sub);
-        const snapshot = await getDocs(subcollectionRef);
+        const snapshot = await getDocs(subcollectionRef).catch(serverError => {
+            const permissionError = new FirestorePermissionError({ path: subcollectionRef.path, operation: 'list' });
+            errorEmitter.emit('permission-error', permissionError);
+            throw serverError; // Stop batch commit if listing fails
+        });
         snapshot.docs.forEach(doc => batch.delete(doc.ref));
     }
     
     batch.delete(farmRef);
 
-    batch.commit().catch(e => console.error(e));
+    batch.commit().catch(error => {
+        // This might catch the delete error for the farmRef itself
+        const permissionError = new FirestorePermissionError({ path: farmRef.path, operation: 'delete' });
+        errorEmitter.emit('permission-error', permissionError);
+    });
     toast({ title: 'Ferme supprimée avec succès', variant: 'default' });
   };
 
-  const addProduction = async (data: Omit<Production, 'id' | 'userId'>) => {
+  const addDocToSubcollection = async (subcollection: string, data: any) => {
     if (!user || !firestore) return;
     const id = uuidv4();
-    const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'production');
-    addDoc(ref, {...data, id, userId: user.uid}).catch(e => console.error(e));
+    const newData = { ...data, id, userId: user.uid };
+    const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, subcollection);
+    
+    addDoc(ref, newData).catch(error => {
+        const permissionError = new FirestorePermissionError({
+            path: `${ref.path}/${id}`,
+            operation: 'create',
+            requestResourceData: newData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
+  };
+
+  const deleteDocFromSubcollection = async (subcollection: string, docId: string, farmId: string) => {
+    if (!user || !firestore) return;
+    const ref = doc(firestore, 'users', user.uid, 'farms', farmId, subcollection, docId);
+    deleteDoc(ref).catch(error => {
+        const permissionError = new FirestorePermissionError({
+            path: ref.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
+  };
+
+
+  const addProduction = async (data: Omit<Production, 'id' | 'userId'>) => {
+    await addDocToSubcollection('production', data);
     toast({ title: 'Production enregistrée', variant: 'default' });
   };
 
   const deleteProduction = async (id: string, farmId: string) => {
-    if (!user || !firestore) return;
-    const ref = doc(firestore, 'users', user.uid, 'farms', farmId, 'production', id);
-    deleteDoc(ref).catch(e => console.error(e));
+    await deleteDocFromSubcollection('production', id, farmId);
     toast({ title: 'Production supprimée', variant: 'default' });
   };
   
   const addConsumption = async (data: Omit<Consumption, 'id' | 'userId'>) => {
-     if (!user || !firestore) return;
-    const id = uuidv4();
-    const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'consumption');
-    addDoc(ref, {...data, id, userId: user.uid}).catch(e => console.error(e));
+    await addDocToSubcollection('consumption', data);
     toast({ title: 'Consommation enregistrée', variant: 'default' });
   };
   
   const addHealth = async (data: Omit<Health, 'id' | 'userId'>) => {
-    if (!user || !firestore || !farms) return;
-    const id = uuidv4();
-    const newHealth = { ...data, id, userId: user.uid };
-    const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'health');
-    addDoc(ref, newHealth).catch(e => console.error(e));
-    
+    if (!farms) return;
+    await addDocToSubcollection('health', data);
     const farm = farms.find(f => f.id === data.farmId);
     if (farm) {
       toast({ title: `Rapport sanitaire pour ${farm.name} enregistré`, description: `${data.mortality} mort(s)`, variant: 'default' });
@@ -248,48 +301,33 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteHealth = async (id: string, farmId: string) => {
-    if (!user || !firestore) return;
-    const ref = doc(firestore, 'users', user.uid, 'farms', farmId, 'health', id);
-    deleteDoc(ref).catch(e => console.error(e));
+    await deleteDocFromSubcollection('health', id, farmId);
     toast({ title: 'Rapport sanitaire supprimé', variant: 'default' });
   };
 
   const addSale = async (data: Omit<Sale, 'id' | 'userId'>) => {
-    if (!user || !firestore) return;
-    const id = uuidv4();
-    const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'sales');
-    addDoc(ref, {...data, id, userId: user.uid}).catch(e => console.error(e));
+    await addDocToSubcollection('sales', data);
     toast({ title: `Vente enregistrée: ${Number(data.amount).toLocaleString()} FCFA`, variant: 'default' });
   };
 
   const deleteSale = async (id: string, farmId: string) => {
-    if (!user || !firestore) return;
-    const ref = doc(firestore, 'users', user.uid, 'farms', farmId, 'sales', id);
-    deleteDoc(ref).catch(e => console.error(e));
+    await deleteDocFromSubcollection('sales', id, farmId);
     toast({ title: 'Vente supprimée', variant: 'default' });
   };
 
   const addExpense = async (data: Omit<Expense, 'id' | 'userId'>) => {
-    if (!user || !firestore) return;
-    const id = uuidv4();
-    const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'expenses');
-    addDoc(ref, {...data, id, userId: user.uid}).catch(e => console.error(e));
+    await addDocToSubcollection('expenses', data);
     toast({ title: 'Dépense enregistrée', variant: 'default' });
   };
 
   const deleteExpense = async (id: string, farmId: string) => {
-    if (!user || !firestore) return;
-    const ref = doc(firestore, 'users', user.uid, 'farms', farmId, 'expenses', id);
-    deleteDoc(ref).catch(e => console.error(e));
+    await deleteDocFromSubcollection('expenses', id, farmId);
     toast({ title: 'Dépense supprimée', variant: 'default' });
   };
 
   const addInventory = async (data: Omit<Inventory, 'id' | 'userId'>) => {
-    if (!user || !firestore) return;
-    const id = uuidv4();
-    const newInv = { ...data, id, userId: user.uid, lastUpdate: new Date().toISOString() };
-    const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'inventory');
-    addDoc(ref, newInv).catch(e => console.error(e));
+    const dataWithTimestamp = { ...data, lastUpdate: new Date().toISOString() };
+    await addDocToSubcollection('inventory', dataWithTimestamp);
     toast({ title: 'Stock ajouté', variant: 'default' });
   };
 
@@ -331,5 +369,7 @@ export const useData = () => {
   }
   return context;
 };
+
+    
 
     

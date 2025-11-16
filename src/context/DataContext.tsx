@@ -77,9 +77,23 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { data: farms, isLoading: loadingFarms } = useCollection<Farm>(farmsQuery);
 
   const fetchSubcollections = useCallback(async () => {
-    if (!firestore || !user) return;
+    if (!firestore || !user || !farms || farms.length === 0) {
+        if (!loadingFarms) {
+            // If not loading farms and still no farms, we can stop.
+            setProductions([]);
+            setConsumptions([]);
+            setHealth([]);
+            setSales([]);
+            setExpenses([]);
+            setInventory([]);
+            setIsDataLoading(false);
+        }
+        return;
+    }
     setIsDataLoading(true);
-    const subcollections = {
+
+    const subcollectionNames = ['production', 'consumption', 'health', 'sales', 'expenses', 'inventory'];
+    const setters: { [key: string]: React.Dispatch<React.SetStateAction<any[]>> } = {
         production: setProductions,
         consumption: setConsumptions,
         health: setHealth,
@@ -87,51 +101,51 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         expenses: setExpenses,
         inventory: setInventory,
     };
-
-    const promises = Object.entries(subcollections).map(async ([name, setter]) => {
-      try {
-        const q = query(collectionGroup(firestore, name), where('userId', '==', user.uid));
-        const snapshot = await getDocs(q);
-        const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any;
-        setter(data);
-      } catch (serverError: any) {
-        // Create a contextual error. This is crucial for debugging.
-        const permissionError = new FirestorePermissionError({
-          path: name, // The collection group name provides context
-          operation: 'list'
-        });
-        
-        // Emit our custom error to provide the rich context object to the Next.js error overlay.
-        errorEmitter.emit('permission-error', permissionError);
-        
-        // Re-throwing the original error is important because it often contains
-        // the direct link to create the required Firestore index, and it will be caught by the outer try/catch.
-        throw serverError;
-      }
-    });
-
+    
     try {
-        await Promise.all(promises);
+        const allData: { [key: string]: any[] } = Object.fromEntries(subcollectionNames.map(name => [name, []]));
+
+        for (const farm of farms) {
+            const farmPromises = subcollectionNames.map(async (name) => {
+                const subcollectionRef = collection(firestore, 'users', user.uid, 'farms', farm.id, name);
+                try {
+                    const snapshot = await getDocs(subcollectionRef);
+                    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    allData[name].push(...data);
+                } catch (serverError: any) {
+                    const permissionError = new FirestorePermissionError({
+                        path: subcollectionRef.path,
+                        operation: 'list',
+                    });
+                    errorEmitter.emit('permission-error', permissionError);
+                    // We still throw to make sure the developer sees something is wrong.
+                    throw serverError;
+                }
+            });
+            await Promise.all(farmPromises);
+        }
+        
+        // Once all data is fetched, update states
+        for (const name of subcollectionNames) {
+            setters[name](allData[name]);
+        }
+
     } catch (error) {
-        // This catch block will now receive the error re-thrown from the inner catch.
-        console.error("Failed to fetch subcollections, likely due to a missing Firestore index or permission issue.", error);
+        console.error("Failed to fetch subcollections:", error);
         toast({
             variant: "destructive",
             title: "Erreur de base de données",
-            description: "La consultation des données a échoué. Un index Firestore est probablement manquant ou les règles de sécurité sont incorrectes. Veuillez consulter la console pour l'erreur détaillée et le lien pour créer l'index si nécessaire.",
-            duration: 15000,
+            description: "La consultation des données a échoué. Vérifiez vos règles de sécurité Firestore et votre connexion.",
+            duration: 9000,
         });
     } finally {
         setIsDataLoading(false);
     }
-}, [firestore, user, toast]);
-
+}, [firestore, user, farms, toast, loadingFarms]);
 
   useEffect(() => {
-    if(user && firestore) {
-      fetchSubcollections();
-    }
-  }, [user, firestore, fetchSubcollections]);
+    fetchSubcollections();
+  }, [farms, fetchSubcollections]); // Rerun when farms list changes.
 
   const loading = loadingFarms || isDataLoading;
 
@@ -212,7 +226,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addFarm = async (data: Omit<Farm, 'id' | 'userId'>) => {
     if (!user || !firestore) return;
     const farmId = uuidv4();
-    const newFarm = { ...data, id: farmId, userId: user.uid };
+    const newFarm = { ...data, id: farmId, userId: user.uid, createdAt: serverTimestamp() };
     const farmRef = doc(firestore, 'users', user.uid, 'farms', farmId);
     setDoc(farmRef, newFarm).catch(error => {
       const permissionError = new FirestorePermissionError({
@@ -400,5 +414,3 @@ export const useData = () => {
   }
   return context;
 };
-
-    

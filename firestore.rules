@@ -16,9 +16,8 @@
  * - A user can read, write, update, and delete any document within their own
  *   `/users/{userId}` path.
  * - All access to other users' data is implicitly denied.
- * - This allows for collection group queries (e.g., for the dashboard) as long as the
- *   client-side query includes a `where('userId', '==', request.auth.uid)` clause, which
- *   is already implemented in the application.
+ * - This structure inherently secures all subcollection data (production, health, etc.)
+ *   under the user's top-level folder.
  */
 rules_version = '2';
 service cloud.firestore {

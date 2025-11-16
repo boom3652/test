@@ -89,31 +89,38 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const promises = Object.entries(subcollections).map(async ([name, setter]) => {
-      // THIS IS THE CRITICAL FIX: Adding where('userId', '==', user.uid)
-      const q = query(collectionGroup(firestore, name), where('userId', '==', user.uid));
-      
-      return getDocs(q).then(snapshot => {
+      try {
+        const q = query(collectionGroup(firestore, name), where('userId', '==', user.uid));
+        const snapshot = await getDocs(q);
         const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as any;
         setter(data);
-      }).catch(serverError => {
+      } catch (serverError: any) {
+        // Create a contextual error. This is crucial for debugging.
         const permissionError = new FirestorePermissionError({
-          path: name, // Collection group name serves as path context here
+          path: name, // The collection group name provides context
           operation: 'list'
         });
-        // Throw the original error which will now contain the index creation link
+        
+        // Throw the original server error, which might contain the index creation link
+        // The global error boundary will catch this. We emit our custom error
+        // to provide the rich context object to the Next.js error overlay.
+        errorEmitter.emit('permission-error', permissionError);
+        
+        // Re-throwing the original error is important because it often contains
+        // the direct link to create the required Firestore index.
         throw serverError;
-      });
+      }
     });
 
     try {
         await Promise.all(promises);
     } catch (error) {
-        console.error("Failed to fetch subcollections, likely due to a missing Firestore index.", error);
+        console.error("Failed to fetch subcollections, likely due to a missing Firestore index or permission issue.", error);
         toast({
             variant: "destructive",
             title: "Erreur de base de données",
-            description: "La consultation des données a échoué. Un index Firestore est probablement manquant. Veuillez consulter la console pour l'erreur détaillée et le lien pour créer l'index.",
-            duration: 10000,
+            description: "La consultation des données a échoué. Un index Firestore est probablement manquant ou les règles de sécurité sont incorrectes. Veuillez consulter la console pour l'erreur détaillée et le lien pour créer l'index si nécessaire.",
+            duration: 15000,
         });
     } finally {
         setIsDataLoading(false);
@@ -242,12 +249,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     for (const sub of subcollections) {
         const subcollectionRef = collection(firestore, farmRef.path, sub);
-        const snapshot = await getDocs(subcollectionRef).catch(serverError => {
+        try {
+            const snapshot = await getDocs(subcollectionRef);
+            snapshot.docs.forEach(doc => batch.delete(doc.ref));
+        } catch(serverError) {
             const permissionError = new FirestorePermissionError({ path: subcollectionRef.path, operation: 'list' });
             errorEmitter.emit('permission-error', permissionError);
             throw serverError; // Stop batch commit if listing fails
-        });
-        snapshot.docs.forEach(doc => batch.delete(doc.ref));
+        }
     }
     
     batch.delete(farmRef);

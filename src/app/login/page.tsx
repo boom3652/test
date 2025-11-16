@@ -44,7 +44,6 @@ export default function LoginPage() {
       });
       router.push('/');
     } catch (error: any) {
-      console.error('Login error:', error);
       let description = "Une erreur s'est produite lors de la connexion.";
       if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         description = 'Email ou mot de passe incorrect.';

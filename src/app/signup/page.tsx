@@ -44,7 +44,6 @@ export default function SignUpPage() {
       });
       router.push('/');
     } catch (error: any) {
-      console.error('Signup error:', error);
       let description = "Une erreur s'est produite lors de la création du compte.";
       if (error.code === 'auth/email-already-in-use') {
         description = 'Cette adresse e-mail est déjà utilisée.';

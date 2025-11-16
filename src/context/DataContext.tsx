@@ -65,25 +65,25 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   
   // Firestore data
   const farmsQuery = useMemoFirebase(() => user && firestore ? collection(firestore, 'users', user.uid, 'farms') : null, [firestore, user]);
-  const { data: farms = [], isLoading: loadingFarms } = useCollection<Farm>(farmsQuery);
+  const { data: farms, isLoading: loadingFarms } = useCollection<Farm>(farmsQuery);
 
   const productionsQuery = useMemoFirebase(() => user && firestore && selectedFarm ? collection(firestore, 'users', user.uid, 'farms', selectedFarm.id, 'production') : null, [firestore, user, selectedFarm]);
-  const { data: productions = [] } = useCollection<Production>(productionsQuery);
+  const { data: productions } = useCollection<Production>(productionsQuery);
 
   const consumptionsQuery = useMemoFirebase(() => user && firestore && selectedFarm ? collection(firestore, 'users', user.uid, 'farms', selectedFarm.id, 'consumption') : null, [firestore, user, selectedFarm]);
-  const { data: consumptions = [] } = useCollection<Consumption>(consumptionsQuery);
+  const { data: consumptions } = useCollection<Consumption>(consumptionsQuery);
   
   const healthQuery = useMemoFirebase(() => user && firestore && selectedFarm ? collection(firestore, 'users', user.uid, 'farms', selectedFarm.id, 'health') : null, [firestore, user, selectedFarm]);
-  const { data: health = [] } = useCollection<Health>(healthQuery);
+  const { data: health } = useCollection<Health>(healthQuery);
   
   const salesQuery = useMemoFirebase(() => user && firestore && selectedFarm ? collection(firestore, 'users', user.uid, 'farms', selectedFarm.id, 'sales') : null, [firestore, user, selectedFarm]);
-  const { data: sales = [] } = useCollection<Sale>(salesQuery);
+  const { data: sales } = useCollection<Sale>(salesQuery);
   
   const expensesQuery = useMemoFirebase(() => user && firestore && selectedFarm ? collection(firestore, 'users', user.uid, 'farms', selectedFarm.id, 'expenses') : null, [firestore, user, selectedFarm]);
-  const { data: expenses = [] } = useCollection<Expense>(expensesQuery);
+  const { data: expenses } = useCollection<Expense>(expensesQuery);
   
   const inventoryQuery = useMemoFirebase(() => user && firestore && selectedFarm ? collection(firestore, 'users', user.uid, 'farms', selectedFarm.id, 'inventory') : null, [firestore, user, selectedFarm]);
-  const { data: inventory = [] } = useCollection<Inventory>(inventoryQuery);
+  const { data: inventory } = useCollection<Inventory>(inventoryQuery);
 
   const loading = loadingFarms;
 
@@ -97,6 +97,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [toast]);
   
   const getLiveBirds = useCallback((farmId: string) => {
+    if (!farms || !health) return 0;
     const farm = farms.find(f => f.id === farmId);
     if (!farm) return 0;
     const totalDeaths = health
@@ -106,7 +107,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [farms, health]);
 
   const stats = useMemo<AdvancedStats | null>(() => {
-    if (loading) return null;
+    if (loading || !farms || !productions || !sales || !expenses || !health || !consumptions) return null;
 
     const today = new Date().toISOString().split('T')[0];
     
@@ -166,14 +167,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const farmId = uuidv4();
     const newFarm = { ...data, id: farmId, userId: user.uid };
     const farmRef = doc(firestore, 'users', user.uid, 'farms', farmId);
-    await setDoc(farmRef, newFarm).catch(e => console.error(e));
+    setDoc(farmRef, newFarm).catch(e => console.error(e));
     toast({ title: `Ferme "${data.name}" ajoutée`, variant: 'default' });
   };
 
   const updateFarm = async (id: string, data: Partial<Farm>) => {
     if (!user || !firestore) return;
     const farmRef = doc(firestore, 'users', user.uid, 'farms', id);
-    await setDoc(farmRef, data, { merge: true }).catch(e => console.error(e));
+    setDoc(farmRef, data, { merge: true }).catch(e => console.error(e));
     toast({ title: 'Ferme modifiée avec succès', variant: 'default' });
   };
 
@@ -194,7 +195,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     batch.delete(farmRef);
 
-    await batch.commit().catch(e => console.error(e));
+    batch.commit().catch(e => console.error(e));
     toast({ title: 'Ferme supprimée avec succès', variant: 'default' });
   };
 
@@ -202,14 +203,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user || !firestore) return;
     const id = uuidv4();
     const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'production');
-    await addDoc(ref, {...data, id}).catch(e => console.error(e));
+    addDoc(ref, {...data, id}).catch(e => console.error(e));
     toast({ title: 'Production enregistrée', variant: 'default' });
   };
 
   const deleteProduction = async (id: string) => {
     if (!user || !firestore || !selectedFarm) return;
     const ref = doc(firestore, 'users', user.uid, 'farms', selectedFarm.id, 'production', id);
-    await deleteDoc(ref).catch(e => console.error(e));
+    deleteDoc(ref).catch(e => console.error(e));
     toast({ title: 'Production supprimée', variant: 'default' });
   };
   
@@ -217,16 +218,16 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
      if (!user || !firestore) return;
     const id = uuidv4();
     const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'consumption');
-    await addDoc(ref, {...data, id}).catch(e => console.error(e));
+    addDoc(ref, {...data, id}).catch(e => console.error(e));
     toast({ title: 'Consommation enregistrée', variant: 'default' });
   };
   
   const addHealth = async (data: Omit<Health, 'id'>) => {
-    if (!user || !firestore) return;
+    if (!user || !firestore || !farms) return;
     const id = uuidv4();
     const newHealth = { ...data, id };
     const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'health');
-    await addDoc(ref, newHealth).catch(e => console.error(e));
+    addDoc(ref, newHealth).catch(e => console.error(e));
     
     const farm = farms.find(f => f.id === data.farmId);
     if (farm) {
@@ -238,7 +239,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const deleteHealth = async (id: string) => {
     if (!user || !firestore || !selectedFarm) return;
     const ref = doc(firestore, 'users', user.uid, 'farms', selectedFarm.id, 'health', id);
-    await deleteDoc(ref).catch(e => console.error(e));
+    deleteDoc(ref).catch(e => console.error(e));
     toast({ title: 'Rapport sanitaire supprimé', variant: 'default' });
   };
 
@@ -246,14 +247,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user || !firestore) return;
     const id = uuidv4();
     const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'sales');
-    await addDoc(ref, {...data, id}).catch(e => console.error(e));
+    addDoc(ref, {...data, id}).catch(e => console.error(e));
     toast({ title: `Vente enregistrée: ${Number(data.amount).toLocaleString()} FCFA`, variant: 'default' });
   };
 
   const deleteSale = async (id: string) => {
     if (!user || !firestore || !selectedFarm) return;
     const ref = doc(firestore, 'users', user.uid, 'farms', selectedFarm.id, 'sales', id);
-    await deleteDoc(ref).catch(e => console.error(e));
+    deleteDoc(ref).catch(e => console.error(e));
     toast({ title: 'Vente supprimée', variant: 'default' });
   };
 
@@ -261,14 +262,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user || !firestore) return;
     const id = uuidv4();
     const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'expenses');
-    await addDoc(ref, {...data, id}).catch(e => console.error(e));
+    addDoc(ref, {...data, id}).catch(e => console.error(e));
     toast({ title: 'Dépense enregistrée', variant: 'default' });
   };
 
   const deleteExpense = async (id: string) => {
     if (!user || !firestore || !selectedFarm) return;
     const ref = doc(firestore, 'users', user.uid, 'farms', selectedFarm.id, 'expenses', id);
-    await deleteDoc(ref).catch(e => console.error(e));
+    deleteDoc(ref).catch(e => console.error(e));
     toast({ title: 'Dépense supprimée', variant: 'default' });
   };
 
@@ -277,12 +278,18 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const id = uuidv4();
     const newInv = { ...data, id, lastUpdate: new Date().toISOString() };
     const ref = collection(firestore, 'users', user.uid, 'farms', data.farmId, 'inventory');
-    await addDoc(ref, newInv).catch(e => console.error(e));
+    addDoc(ref, newInv).catch(e => console.error(e));
     toast({ title: 'Stock ajouté', variant: 'default' });
   };
 
   const value: DataContextProps = {
-    farms, productions, consumptions, health, sales, expenses, inventory,
+    farms: farms || [], 
+    productions: productions || [], 
+    consumptions: consumptions || [], 
+    health: health || [], 
+    sales: sales || [], 
+    expenses: expenses || [], 
+    inventory: inventory || [],
     stats, loading, refreshing,
     addFarm, updateFarm, deleteFarm,
     addProduction, deleteProduction,

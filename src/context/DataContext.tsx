@@ -101,13 +101,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           operation: 'list'
         });
         
-        // Throw the original server error, which might contain the index creation link
-        // The global error boundary will catch this. We emit our custom error
-        // to provide the rich context object to the Next.js error overlay.
+        // Emit our custom error to provide the rich context object to the Next.js error overlay.
         errorEmitter.emit('permission-error', permissionError);
         
         // Re-throwing the original error is important because it often contains
-        // the direct link to create the required Firestore index.
+        // the direct link to create the required Firestore index, and it will be caught by the outer try/catch.
         throw serverError;
       }
     });
@@ -115,6 +113,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
         await Promise.all(promises);
     } catch (error) {
+        // This catch block will now receive the error re-thrown from the inner catch.
         console.error("Failed to fetch subcollections, likely due to a missing Firestore index or permission issue.", error);
         toast({
             variant: "destructive",

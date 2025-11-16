@@ -2,119 +2,33 @@
  * @fileoverview Firestore Security Rules for Poultry Farm Management App
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model, where each user has full control over their own data (farms and associated records).
+ * This ruleset enforces a strict user-ownership model. All data for a specific user is
+ * stored under the path `/users/{userId}`. Access is granted if the authenticated
+ * user's `uid` matches the `userId` in the path. This is a secure and simple model.
  *
  * Data Structure:
- * All data is nested under /users/{userId}, ensuring clear ownership.  Farm documents reside at /users/{userId}/farms/{farmId}.
- * Data related to farms (production, health, sales, expenses, consumption, inventory) are stored in subcollections
- * under each farm document (e.g., /users/{userId}/farms/{farmId}/production/{productionId}).
+ * - /users/{userId}/farms/{farmId}
+ * - /users/{userId}/farms/{farmId}/production/{productionId}
+ * - /users/{userId}/farms/{farmId}/health/{healthId}
+ * - etc.
  *
  * Key Security Decisions:
- * - Users can only access data under their own user ID path for direct reads/writes.
- * - Collection group queries are allowed but restricted to the user's own data using a `where` clause on `userId`.
- * - Authorization Independence is achieved, so that rules never need to read a parent document to determine access.
+ * - A user can read, write, update, and delete any document within their own
+ *   `/users/{userId}` path.
+ * - All access to other users' data is implicitly denied.
+ * - This allows for collection group queries (e.g., for the dashboard) as long as the
+ *   client-side query includes a `where('userId', '==', request.auth.uid)` clause, which
+ *   is already implemented in the application.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Checks if the request is made by a signed-in user.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * @description Checks if the requested user ID matches the authenticated user's ID.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    /**
-     * @description Checks if the requested user ID matches the authenticated user's ID and the resource exists.
-     */
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * @description Rules for farm documents.
-     * @path /users/{userId}/farms/{farmId}
-     * @allow (create) Signed-in user with matching userId creates a farm.
-     * @allow (get, list, update, delete) Signed-in user with matching userId accesses their farm.
-     * @deny (create) Signed-in user tries to create a farm with a mismatched userId.
-     * @deny (get, list, update, delete) Signed-in user tries to access another user's farm.
-     * @principle Enforces document ownership for all operations.
-     */
-    match /users/{userId}/farms/{farmId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.id == farmId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
-
-      // Allow reads and writes on all subcollections for the owner of the farm.
-      // This is a broad rule, but subcollection rules will provide more granular control.
-      match /{subcollection}/{docId} {
-        allow read, write: if isOwner(userId);
-      }
-    }
-
-    /**
-     * @description Rules for the 'production' collection group.
-     * @allow (list) Allows a user to list their own production records across all farms.
-     * This is essential for the dashboard view. The query in the app MUST include `where('userId', '==', request.auth.uid)`.
-     */
-    match /{path=**}/production/{productionId} {
-      allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
-    }
-    
-    /**
-     * @description Rules for the 'health' collection group.
-     * @allow (list) Allows a user to list their own health records across all farms.
-     */
-    match /{path=**}/health/{healthId} {
-      allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
-    }
-
-    /**
-     * @description Rules for the 'sales' collection group.
-     * @allow (list) Allows a user to list their own sales records across all farms.
-     */
-    match /{path=**}/sales/{saleId} {
-      allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
-    }
-
-    /**
-     * @description Rules for the 'expenses' collection group.
-     * @allow (list) Allows a user to list their own expense records across all farms.
-     */
-    match /{path=**}/expenses/{expenseId} {
-      allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
-    }
-
-    /**
-     * @description Rules for the 'consumption' collection group.
-     * @allow (list) Allows a user to list their own consumption records across all farms.
-     */
-    match /{path=**}/consumption/{consumptionId} {
-      allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
-    }
-
-    /**
-     * @description Rules for the 'inventory' collection group.
-     * @allow (list) Allows a user to list their own inventory records across all farms.
-     */
-    match /{path=**}/inventory/{inventoryId} {
-      allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
+    // A user can read and write to any document inside their own user folder.
+    // This rule provides blanket access to a user's own data, which is
+    // secure because the {userId} wildcard is matched against the authenticated user's ID.
+    match /users/{userId}/{path=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }

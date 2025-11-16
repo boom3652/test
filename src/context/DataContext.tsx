@@ -89,6 +89,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const promises = Object.entries(subcollections).map(async ([name, setter]) => {
+      // THIS IS THE CRITICAL FIX: Adding where('userId', '==', user.uid)
       const q = query(collectionGroup(firestore, name), where('userId', '==', user.uid));
       
       return getDocs(q).then(snapshot => {
@@ -99,13 +100,25 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           path: name, // Collection group name serves as path context here
           operation: 'list'
         });
-        errorEmitter.emit('permission-error', permissionError);
+        // Throw the original error which will now contain the index creation link
+        throw serverError;
       });
     });
 
-    await Promise.all(promises);
-    setIsDataLoading(false);
-  }, [firestore, user]);
+    try {
+        await Promise.all(promises);
+    } catch (error) {
+        console.error("Failed to fetch subcollections, likely due to a missing Firestore index.", error);
+        toast({
+            variant: "destructive",
+            title: "Erreur de base de données",
+            description: "La consultation des données a échoué. Un index Firestore est probablement manquant. Veuillez consulter la console pour l'erreur détaillée et le lien pour créer l'index.",
+            duration: 10000,
+        });
+    } finally {
+        setIsDataLoading(false);
+    }
+}, [firestore, user, toast]);
 
 
   useEffect(() => {
@@ -278,16 +291,19 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const addProduction = async (data: Omit<Production, 'id' | 'userId'>) => {
     await addDocToSubcollection('production', data);
+    fetchSubcollections();
     toast({ title: 'Production enregistrée', variant: 'default' });
   };
 
   const deleteProduction = async (id: string, farmId: string) => {
     await deleteDocFromSubcollection('production', id, farmId);
+    fetchSubcollections();
     toast({ title: 'Production supprimée', variant: 'default' });
   };
   
   const addConsumption = async (data: Omit<Consumption, 'id' | 'userId'>) => {
     await addDocToSubcollection('consumption', data);
+    fetchSubcollections();
     toast({ title: 'Consommation enregistrée', variant: 'default' });
   };
   
@@ -298,36 +314,43 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (farm) {
       toast({ title: `Rapport sanitaire pour ${farm.name} enregistré`, description: `${data.mortality} mort(s)`, variant: 'default' });
     }
+    fetchSubcollections();
   };
 
   const deleteHealth = async (id: string, farmId: string) => {
     await deleteDocFromSubcollection('health', id, farmId);
+    fetchSubcollections();
     toast({ title: 'Rapport sanitaire supprimé', variant: 'default' });
   };
 
   const addSale = async (data: Omit<Sale, 'id' | 'userId'>) => {
     await addDocToSubcollection('sales', data);
+    fetchSubcollections();
     toast({ title: `Vente enregistrée: ${Number(data.amount).toLocaleString()} FCFA`, variant: 'default' });
   };
 
   const deleteSale = async (id: string, farmId: string) => {
     await deleteDocFromSubcollection('sales', id, farmId);
+    fetchSubcollections();
     toast({ title: 'Vente supprimée', variant: 'default' });
   };
 
   const addExpense = async (data: Omit<Expense, 'id' | 'userId'>) => {
     await addDocToSubcollection('expenses', data);
+    fetchSubcollections();
     toast({ title: 'Dépense enregistrée', variant: 'default' });
   };
 
   const deleteExpense = async (id: string, farmId: string) => {
     await deleteDocFromSubcollection('expenses', id, farmId);
+    fetchSubcollections();
     toast({ title: 'Dépense supprimée', variant: 'default' });
   };
 
   const addInventory = async (data: Omit<Inventory, 'id' | 'userId'>) => {
     const dataWithTimestamp = { ...data, lastUpdate: new Date().toISOString() };
     await addDocToSubcollection('inventory', dataWithTimestamp);
+    fetchSubcollections();
     toast({ title: 'Stock ajouté', variant: 'default' });
   };
 
@@ -369,3 +392,5 @@ export const useData = () => {
   }
   return context;
 };
+
+    

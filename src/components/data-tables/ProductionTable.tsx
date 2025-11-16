@@ -61,7 +61,7 @@ export default function ProductionTable() {
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => deleteProduction(prod.id)} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
+                            <AlertDialogAction onClick={() => deleteProduction(prod.id, prod.farmId)} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -78,3 +78,5 @@ export default function ProductionTable() {
     </div>
   );
 }
+
+    

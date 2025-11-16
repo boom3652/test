@@ -10,13 +10,12 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import Loading from "@/app/loading";
 import { Farm } from "@/lib/types";
 import { formatAge } from "@/lib/utils";
 import { Badge } from "./ui/badge";
 
 const FarmOverviewCard = ({ farm }: { farm: Farm }) => {
-    const { getLiveBirds, health, productions, sales, expenses, setSelectedFarm, setIsSheetOpen } = useData();
+    const { getLiveBirds, health, productions, setSelectedFarm, setIsSheetOpen } = useData();
 
     const liveBirds = getLiveBirds(farm.id);
     const totalDeaths = health.filter(h => h.farmId == farm.id).reduce((sum, h) => sum + Number(h.mortality || 0), 0);
@@ -150,8 +149,18 @@ const Alerts = () => {
 export default function Dashboard() {
     const { stats, loading, farms } = useData();
 
-    if (loading || !stats) {
-        return <div className="text-center py-20"><Activity className="mx-auto h-12 w-12 animate-spin" /></div>;
+    if (loading) {
+        return <div className="text-center py-20"><Activity className="mx-auto h-12 w-12 animate-spin text-primary" /><p className="mt-4 text-gray-600">Chargement des données du tableau de bord...</p></div>;
+    }
+
+    if (!stats) {
+        return (
+            <div className="text-center py-20 text-gray-400 bg-white rounded-lg shadow-sm">
+                <Info size={48} className="mx-auto mb-3 opacity-50" />
+                <p className="font-medium">Données insuffisantes</p>
+                <p className="text-sm mt-1">Commencez par ajouter une ferme et des données de production.</p>
+            </div>
+        );
     }
 
     const exportToCSV = () => {
@@ -203,3 +212,5 @@ export default function Dashboard() {
         </div>
     );
 }
+
+    

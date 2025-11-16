@@ -71,7 +71,7 @@ export default function HealthTable() {
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => deleteHealth(h.id)} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
+                            <AlertDialogAction onClick={() => deleteHealth(h.id, h.farmId)} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -88,3 +88,5 @@ export default function HealthTable() {
     </div>
   );
 }
+
+    

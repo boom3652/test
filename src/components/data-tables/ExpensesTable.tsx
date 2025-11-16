@@ -68,7 +68,7 @@ export default function ExpensesTable() {
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => deleteExpense(exp.id)} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
+                            <AlertDialogAction onClick={() => deleteExpense(exp.id, exp.farmId)} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -85,3 +85,5 @@ export default function ExpensesTable() {
     </div>
   );
 }
+
+    

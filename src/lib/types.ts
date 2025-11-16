@@ -14,6 +14,7 @@ export interface Production {
   date: string;
   quantity: number;
   notes?: string;
+  userId: string;
 }
 
 export interface Consumption {
@@ -22,16 +23,18 @@ export interface Consumption {
   date: string;
   feed: number;
   water: number;
+  userId: string;
 }
 
 export interface Health {
-  id: string;
+  id:string;
   farmId: string;
   date: string;
   mortality: number;
   disease?: string;
   status: 'normal' | 'alert' | 'critical';
   notes?: string;
+  userId: string;
 }
 
 export interface Sale {
@@ -41,6 +44,7 @@ export interface Sale {
   quantity: number;
   amount: number;
   client?: string;
+  userId: string;
 }
 
 export interface Expense {
@@ -50,6 +54,7 @@ export interface Expense {
   category: 'feed' | 'medicine' | 'salary' | 'maintenance' | 'other';
   amount: number;
   description: string;
+  userId: string;
 }
 
 export interface Inventory {
@@ -59,6 +64,7 @@ export interface Inventory {
   quantity: number;
   alertThreshold?: number;
   lastUpdate: string;
+  userId: string;
 }
 
 export interface AdvancedStats {
@@ -80,3 +86,5 @@ export interface AdvancedStats {
   feedPerBird: string;
   monthEggsSold: number;
 }
+
+    

@@ -60,7 +60,7 @@ export default function SalesTable() {
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => deleteSale(sale.id)} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
+                            <AlertDialogAction onClick={() => deleteSale(sale.id, sale.farmId)} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -77,3 +77,5 @@ export default function SalesTable() {
     </div>
   );
 }
+
+    

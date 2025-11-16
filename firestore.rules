@@ -69,7 +69,7 @@ service cloud.firestore {
      */
     match /{path=**}/production/{productionId} {
       allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && request.auth.uid == request.resource.data.userId;
+      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
     }
     
     /**
@@ -78,7 +78,7 @@ service cloud.firestore {
      */
     match /{path=**}/health/{healthId} {
       allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && request.auth.uid == request.resource.data.userId;
+      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
     }
 
     /**
@@ -87,7 +87,7 @@ service cloud.firestore {
      */
     match /{path=**}/sales/{saleId} {
       allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && request.auth.uid == request.resource.data.userId;
+      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
     }
 
     /**
@@ -96,7 +96,7 @@ service cloud.firestore {
      */
     match /{path=**}/expenses/{expenseId} {
       allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && request.auth.uid == request.resource.data.userId;
+      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
     }
 
     /**
@@ -105,7 +105,7 @@ service cloud.firestore {
      */
     match /{path=**}/consumption/{consumptionId} {
       allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && request.auth.uid == request.resource.data.userId;
+      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
     }
 
     /**
@@ -114,7 +114,7 @@ service cloud.firestore {
      */
     match /{path=**}/inventory/{inventoryId} {
       allow list: if isSignedIn() && request.query.get('userId') == request.auth.uid;
-      allow read, write: if isSignedIn() && request.auth.uid == request.resource.data.userId;
+      allow read, write: if isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)/farms/$(request.resource.data.farmId)).data.userId == request.auth.uid;
     }
   }
 }

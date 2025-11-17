@@ -12,7 +12,7 @@ service cloud.firestore {
     }
 
     // Rule 2: Secure collection group queries for the dashboard.
-    // This is a more secure way to handle collection group queries. It ensures
+    // This is the secure way to handle collection group queries. It ensures
     // that when the application queries a collection group (e.g., 'sales'),
     // it MUST include a `where("userId", "==", loggedInUserId)` clause.
     function isQueryingOwnData() {

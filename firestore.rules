@@ -12,13 +12,13 @@ service cloud.firestore {
     }
 
     // Rules for Collection Group Queries
-    // This function checks that a collection group query is properly
-    // filtered to only include data for the authenticated user.
+    // These rules allow `list` operations (used by the dashboard) on subcollections 
+    // across all farms, but only if the query is explicitly filtering for the 
+    // logged-in user's data. The application code already includes this filter.
     function isQueryingOwnData() {
-      return request.auth != null && request.query.get('userId') == request.auth.uid;
+      return request.auth != null && 'userId' in request.query.get().keys() && request.query.get('userId') == request.auth.uid;
     }
 
-    // Apply the collection group query rule to all necessary subcollections.
     match /{path=**}/production/{docId} {
       allow list: if isQueryingOwnData();
     }

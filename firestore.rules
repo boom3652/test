@@ -4,37 +4,44 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Rule for direct access to user-owned documents
+    // Rule for direct access to user-owned documents.
+    // This allows a user to read, write, update, and delete documents
+    // if they are the owner specified in the path.
     match /users/{userId}/{path=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
     // Rules for Collection Group Queries
     // These are required to allow the dashboard to query across all farms
-    // for a specific user. The query must include `where('userId', '==', request.auth.uid)`.
+    // for a specific user. The application code MUST include `where('userId', '==', request.auth.uid)`
+    // in these queries for them to be authorized.
+
+    function isQueryingOwnData() {
+      return request.auth != null && request.query.get('userId') == request.auth.uid;
+    }
 
     match /{path=**}/production/{docId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isQueryingOwnData();
     }
     
     match /{path=**}/health/{docId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isQueryingOwnData();
     }
     
     match /{path=**}/sales/{docId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isQueryingOwnData();
     }
     
     match /{path=**}/expenses/{docId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isQueryingOwnData();
     }
     
     match /{path=**}/consumption/{docId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isQueryingOwnData();
     }
     
     match /{path=**}/inventory/{docId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isQueryingOwnData();
     }
   }
 }

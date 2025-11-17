@@ -7,7 +7,7 @@ import { generateHealthStatusAlerts } from '@/ai/flows/health-status-alerts';
 import type { Farm, Production, Consumption, Health, Sale, Expense, Inventory, AdvancedStats } from '@/lib/types';
 import type { ModalType } from '@/app/page';
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
-import { addDoc, collection, deleteDoc, doc, setDoc, serverTimestamp, getDocs, writeBatch, collectionGroup, query, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, setDoc, serverTimestamp, getDocs, writeBatch, collectionGroup, query } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -97,31 +97,32 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
         const fetchPromises = subcollectionNames.map(async (name) => {
             const groupQuery = collectionGroup(firestore, name);
-            const userSpecificQuery = query(groupQuery, where("userId", "==", user.uid));
             try {
-                const snapshot = await getDocs(userSpecificQuery);
+                const snapshot = await getDocs(groupQuery);
                 const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                 setters[name](data);
             } catch (serverError: any) {
                 const permissionError = new FirestorePermissionError({
-                    path: name, // Using collection group name for context
-                    operation: 'list',
+                    path: name, // Collection group name serves as path context here
+                    operation: 'list'
                 });
                 errorEmitter.emit('permission-error', permissionError);
-                throw serverError;
+                throw serverError; // Re-throw to stop Promise.all
             }
         });
         
         await Promise.all(fetchPromises);
 
     } catch (error) {
-        console.error("Failed to fetch subcollections:", error);
+        // Errors are now thrown and emitted inside the loop,
+        // but we keep a catch block to prevent unhandled promise rejections
+        // and to handle potential non-permission errors.
         if (!(error instanceof FirestorePermissionError)) {
+             console.error("Failed to fetch subcollections:", error);
             toast({
                 variant: "destructive",
                 title: "Erreur de base de données",
-                description: "La consultation des données a échoué. Vérifiez votre connexion et les règles de sécurité.",
-                duration: 9000,
+                description: "La consultation des données a échoué.",
             });
         }
     } finally {
@@ -190,20 +191,23 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const todayHealth = health.filter(h => h.date === today);
     const todayDeaths = todayHealth.reduce((sum, h) => sum + Number(h.mortality || 0), 0);
 
-    const totalBirds = farms.reduce((sum, f) => sum + Number(f.capacity || 0), 0);
+    const totalCapacity = farms.reduce((sum, f) => sum + Number(f.capacity || 0), 0);
     const totalDeaths = health.reduce((sum, h) => sum + Number(h.mortality || 0), 0);
     let totalLiveBirds = farms.reduce((sum, f) => sum + getLiveBirds(f.id), 0);
+    if (totalLiveBirds <= 0 && totalCapacity > 0) { // Fallback if health data is missing
+        totalLiveBirds = totalCapacity - totalDeaths;
+    }
     
     const weekAgo = new Date();
     weekAgo.setDate(weekAgo.getDate() - 7);
     const weekProds = productions.filter(p => new Date(p.date) >= weekAgo);
     const weekEggs = weekProds.reduce((sum, p) => sum + Number(p.quantity || 0), 0);
 
-    const layingRate = totalLiveBirds > 0 ? ((todayEggs / totalLiveBirds) * 100).toFixed(1) : "0.0";
+    const layingRate = totalCapacity > 0 ? ((todayEggs / totalCapacity) * 100).toFixed(1) : "0.0";
     const pricePerEgg = monthEggsSold > 0 ? (monthRevenue / monthEggsSold).toFixed(0) : "0";
     const costPerEgg = weekEggs > 0 ? ((monthCosts/30*7) / weekEggs).toFixed(0) : "0";
     const profitMargin = monthRevenue > 0 ? (((monthRevenue - monthCosts) / monthRevenue) * 100).toFixed(1) : "0.0";
-    const mortalityRate = totalBirds > 0 ? ((totalDeaths / totalBirds) * 100).toFixed(2) : "0.00";
+    const mortalityRate = totalCapacity > 0 ? ((totalDeaths / totalCapacity) * 100).toFixed(2) : "0.00";
 
     const weekCons = consumptions.filter(c => new Date(c.date) >= weekAgo);
     const weekFeed = weekCons.reduce((sum, c) => sum + Number(c.feed || 0), 0);
@@ -211,7 +215,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return {
       todayEggs, weekEggs, monthRevenue, monthCosts, profit: monthRevenue - monthCosts,
-      todayDeaths, totalBirds, liveBirds: totalLiveBirds, totalDeaths, activeFarms: farms.length,
+      todayDeaths, totalBirds: totalCapacity, liveBirds: totalLiveBirds, totalDeaths, activeFarms: farms.length,
       layingRate, pricePerEgg, costPerEgg, profitMargin, mortalityRate, feedPerBird: feedPerBird, monthEggsSold
     };
   }, [loading, farms, productions, sales, expenses, health, consumptions, getLiveBirds]);

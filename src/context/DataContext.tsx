@@ -7,7 +7,7 @@ import { generateHealthStatusAlerts } from '@/ai/flows/health-status-alerts';
 import type { Farm, Production, Consumption, Health, Sale, Expense, Inventory, AdvancedStats } from '@/lib/types';
 import type { ModalType } from '@/app/page';
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
-import { addDoc, collection, deleteDoc, doc, setDoc, serverTimestamp, getDocs, writeBatch, collectionGroup, query, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, setDoc, serverTimestamp, getDocs, writeBatch, query } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -77,11 +77,22 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { data: farms, isLoading: loadingFarms } = useCollection<Farm>(farmsQuery);
 
   const fetchSubcollections = useCallback(async () => {
-    if (!firestore || !user) {
+    if (!firestore || !user || !farms) {
         setIsDataLoading(false);
         return;
     }
     
+    if (farms.length === 0) {
+      setProductions([]);
+      setConsumptions([]);
+      setHealth([]);
+      setSales([]);
+      setExpenses([]);
+      setInventory([]);
+      setIsDataLoading(false);
+      return;
+    }
+
     setIsDataLoading(true);
 
     const subcollectionNames = ['production', 'consumption', 'health', 'sales', 'expenses', 'inventory'];
@@ -95,43 +106,44 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     
     try {
-        const fetchPromises = subcollectionNames.map(async (name) => {
-            const q = query(collectionGroup(firestore, name), where("userId", "==", user.uid));
-            try {
-                const snapshot = await getDocs(q);
-                const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                setters[name](data);
-            } catch (serverError: any) {
-                // This is the critical block for creating contextual errors
-                const permissionError = new FirestorePermissionError({
-                    path: name, // Collection group name serves as path context
-                    operation: 'list'
-                });
-                errorEmitter.emit('permission-error', permissionError);
-                // We throw the original error to stop Promise.all from proceeding
-                throw serverError;
+        const allData: { [key: string]: any[] } = Object.fromEntries(subcollectionNames.map(name => [name, []]));
+
+        for (const farm of farms) {
+            const farmRef = doc(firestore, 'users', user.uid, 'farms', farm.id);
+            for (const name of subcollectionNames) {
+                const subcollectionRef = collection(farmRef, name);
+                try {
+                    const snapshot = await getDocs(subcollectionRef);
+                    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    allData[name].push(...data);
+                } catch (serverError: any) {
+                    const permissionError = new FirestorePermissionError({
+                        path: subcollectionRef.path,
+                        operation: 'list'
+                    });
+                    errorEmitter.emit('permission-error', permissionError);
+                    throw serverError;
+                }
             }
-        });
+        }
         
-        await Promise.all(fetchPromises);
+        for (const name of subcollectionNames) {
+            setters[name](allData[name]);
+        }
 
     } catch (error) {
-        // This outer catch block will catch the re-thrown error from the promises.
-        // We log it here for debugging purposes but the user-facing error is handled by the emitter.
         if (!(error.name === 'FirebaseError' && error.code === 'permission-denied')) {
              console.error("An unexpected error occurred while fetching subcollections:", error);
         }
     } finally {
         setIsDataLoading(false);
     }
-}, [firestore, user]);
-
+}, [firestore, user, farms]);
 
   useEffect(() => {
-    if(user) {
+    if (user && farms) { // Trigger fetch when farms are loaded
       fetchSubcollections();
-    } else {
-        // Clear data on logout
+    } else if (!user) { // Clear data on logout
         setProductions([]);
         setConsumptions([]);
         setHealth([]);
@@ -140,7 +152,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setInventory([]);
         setIsDataLoading(false);
     }
-  }, [user, fetchSubcollections]);
+  }, [user, farms, fetchSubcollections]);
 
   const loading = loadingFarms || isDataLoading;
 
@@ -409,6 +421,3 @@ export const useData = () => {
   }
   return context;
 };
-
-
-    

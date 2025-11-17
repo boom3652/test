@@ -1,44 +1,42 @@
 
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Grant users read/write access to all documents (farms, production, sales, etc.)
-    // under their own user path. This is the primary rule for direct document access.
+    // Rule 1: Direct access for an authenticated user to their own documents.
+    // This allows a user to read, write, update, or delete any document
+    // nested under their own user ID.
     match /users/{userId}/{path=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Grant access to collection group queries for the dashboard.
-    // This is necessary because collection group queries are not scoped to a single
-    // user's path by default. These rules ensure a user can only list documents
-    // that have their own userId.
-    function isOwner(resource) {
-      return request.auth != null && resource.data.userId == request.auth.uid;
+    // Rule 2: Secure collection group queries for the dashboard.
+    // This is a more secure way to handle collection group queries. It ensures
+    // that when the application queries a collection group (e.g., 'sales'),
+    // it MUST include a `where("userId", "==", loggedInUserId)` clause.
+    function isQueryingOwnData() {
+      return request.auth != null && request.query.get("userId") == request.auth.uid;
     }
 
-    match /{path=**}/production/{productionId} {
-      allow list: if isOwner(resource);
+    // Apply the query rule to each collection group.
+    match /{path=**}/production/{id} {
+      allow list: if isQueryingOwnData();
     }
-
-    match /{path=**}/health/{healthId} {
-      allow list: if isOwner(resource);
+    match /{path=**}/sales/{id} {
+      allow list: if isQueryingOwnData();
     }
-
-    match /{path=**}/sales/{saleId} {
-      allow list: if isOwner(resource);
+    match /{path=**}/expenses/{id} {
+      allow list: if isQueryingOwnData();
     }
-
-    match /{path=**}/expenses/{expenseId} {
-      allow list: if isOwner(resource);
+    match /{path=**}/health/{id} {
+      allow list: if isQueryingOwnData();
     }
-
-    match /{path=**}/consumption/{consumptionId} {
-      allow list: if isOwner(resource);
+    match /{path=**}/consumption/{id} {
+      allow list: if isQueryingOwnData();
     }
-
-    match /{path=**}/inventory/{inventoryId} {
-      allow list: if isOwner(resource);
+    match /{path=**}/inventory/{id} {
+      allow list: if isQueryingOwnData();
     }
   }
 }

@@ -3,11 +3,38 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow authenticated users to read and write any document within their own user-specific path.
-    // This single rule securely covers all operations for farms and all their sub-collections
-    // (production, health, sales, etc.) by matching the userId in the path to the user's UID.
+    
+    // Rule for direct access to user-owned documents
     match /users/{userId}/{path=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Rules for Collection Group Queries
+    // These are required to allow the dashboard to query across all farms
+    // for a specific user. The query must include `where('userId', '==', request.auth.uid)`.
+
+    match /{path=**}/production/{docId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+    }
+    
+    match /{path=**}/health/{docId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+    }
+    
+    match /{path=**}/sales/{docId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+    }
+    
+    match /{path=**}/expenses/{docId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+    }
+    
+    match /{path=**}/consumption/{docId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+    }
+    
+    match /{path=**}/inventory/{docId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
     }
   }
 }

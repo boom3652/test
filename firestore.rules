@@ -17,6 +17,7 @@ service cloud.firestore {
     // in these queries for them to be authorized.
 
     function isQueryingOwnData() {
+      // Check that the user is authenticated and the query is filtering by their own UID.
       return request.auth != null && request.query.get('userId') == request.auth.uid;
     }
 

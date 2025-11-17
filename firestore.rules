@@ -16,7 +16,7 @@ service cloud.firestore {
     // that when the application queries a collection group (e.g., 'sales'),
     // it MUST include a `where("userId", "==", loggedInUserId)` clause.
     function isQueryingOwnData() {
-      return request.auth != null && request.query.get("userId") == request.auth.uid;
+      return request.auth != null && request.query.where.get("userId")[2] == request.auth.uid;
     }
 
     // Apply the query rule to each collection group.

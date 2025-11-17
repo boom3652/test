@@ -1,33 +1,44 @@
-/**
- * @fileoverview Firestore Security Rules for Poultry Farm Management App
- *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model. All data for a specific user is
- * stored under the path `/users/{userId}`. Access is granted if the authenticated
- * user's `uid` matches the `userId` in the path. This is a secure and simple model.
- *
- * Data Structure:
- * - /users/{userId}/farms/{farmId}
- * - /users/{userId}/farms/{farmId}/production/{productionId}
- * - /users/{userId}/farms/{farmId}/health/{healthId}
- * - etc.
- *
- * Key Security Decisions:
- * - A user can read, write, update, and delete any document within their own
- *   `/users/{userId}` path.
- * - All access to other users' data is implicitly denied.
- * - This structure inherently secures all subcollection data (production, health, etc.)
- *   under the user's top-level folder.
- */
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // A user can read and write to any document inside their own user folder.
-    // This rule provides blanket access to a user's own data, which is
-    // secure because the {userId} wildcard is matched against the authenticated user's ID.
+    // Grant users read/write access to all documents (farms, production, sales, etc.)
+    // under their own user path. This is the primary rule for direct document access.
     match /users/{userId}/{path=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Grant access to collection group queries for the dashboard.
+    // This is necessary because collection group queries are not scoped to a single
+    // user's path by default. These rules ensure a user can only list documents
+    // that have their own userId.
+    function isOwner(resource) {
+      return request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    match /{path=**}/production/{productionId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+    }
+
+    match /{path=**}/health/{healthId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+    }
+
+    match /{path=**}/sales/{saleId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+    }
+
+    match /{path=**}/expenses/{expenseId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+    }
+
+    match /{path=**}/consumption/{consumptionId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+    }
+
+    match /{path=**}/inventory/{inventoryId} {
+      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
     }
   }
 }

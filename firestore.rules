@@ -18,27 +18,27 @@ service cloud.firestore {
     }
 
     match /{path=**}/production/{productionId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isOwner(resource);
     }
 
     match /{path=**}/health/{healthId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isOwner(resource);
     }
 
     match /{path=**}/sales/{saleId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isOwner(resource);
     }
 
     match /{path=**}/expenses/{expenseId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isOwner(resource);
     }
 
     match /{path=**}/consumption/{consumptionId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isOwner(resource);
     }
 
     match /{path=**}/inventory/{inventoryId} {
-      allow list: if request.auth != null && request.query.get("userId") == request.auth.uid;
+      allow list: if isOwner(resource);
     }
   }
 }
